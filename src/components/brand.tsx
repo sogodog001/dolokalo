@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function Brand(){return <Link href="/" className="brand"><span className="brandmark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4.5h6.2a7.5 7.5 0 1 1 0 15H5v-15Z" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"/><path d="M9 8.5h2.2a3.5 3.5 0 1 1 0 7H9" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"/></svg></span>DOLOKALO</Link>}
