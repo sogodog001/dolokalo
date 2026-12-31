@@ -41,7 +41,7 @@ export default function PropertyEditor({ property, destination, initialRooms }: 
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     const { data, error: insertError } = await supabase.from("room_types").insert({
       property_id: property.id, name: roomName.trim(), max_guests: Number(capacity),
-      base_price: Number(price), currency: destination?.country_code === "ML" ? "XOF" : "XOF",
+      base_price: Number(price), currency: ({ ML: "XOF", SN: "XOF", MA: "MAD", TR: "TRY", FR: "EUR", KE: "KES", ZA: "ZAR" } as Record<string, string>)[destination?.country_code ?? ""] ?? "XOF",
       total_units: Number(units), bed_configuration: bed, is_active: true,
     }).select("id,name,description,max_guests,bed_configuration,base_price,currency,total_units,is_active").single();
     setBusy(false);
