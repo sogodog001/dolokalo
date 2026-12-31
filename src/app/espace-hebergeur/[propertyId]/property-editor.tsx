@@ -42,7 +42,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     }
     void loadPhotoUrls();
     return () => { active = false; };
-  }, [initialPhotos, supabase]);
+  }, [initialPhotos]);
 
   async function uploadPhotos(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
