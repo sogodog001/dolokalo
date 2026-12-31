@@ -95,6 +95,14 @@ export default async function HebergementsPage({ searchParams }: Props) {
           .sort((a: { is_cover: boolean }, b: { is_cover: boolean }) => Number(b.is_cover) - Number(a.is_cover)),
         rooms: (rooms ?? []).filter((room: { property_id: string }) => room.property_id === property.id),
       }));
+
+      properties = await Promise.all(properties.map(async (property) => ({
+        ...property,
+        photos: await Promise.all((property.photos ?? []).map(async (photo) => {
+          const { data } = await supabase.storage.from("property-photos").createSignedUrl(photo.image_url, 3600);
+          return { ...photo, image_url: data?.signedUrl ?? "" };
+        })),
+      })));
     }
   }
 
