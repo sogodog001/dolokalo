@@ -49,7 +49,10 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length) return;
+    if (photos.length + files.length > 20) { setError("La galerie est limitée à 20 photos."); return; }
     setUploading(true); setError(""); setMessage("");
+    let nextOrder = photos.length;
+    let shouldCover = photos.length === 0;
     try {
       for (const file of files) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Formats acceptés : JPG, PNG et WebP.");
@@ -58,11 +61,13 @@ export default function PropertyEditor({ property, destination, initialRooms, in
         const path = property.id + "/" + crypto.randomUUID() + "." + extension;
         const { error: uploadError } = await supabase.storage.from("property-photos").upload(path, file, { contentType: file.type, upsert: false });
         if (uploadError) throw uploadError;
-        const { data, error: rowError } = await supabase.from("property_photos").insert({ property_id: property.id, image_url: path, alt_text: file.name.slice(0, 200), display_order: photos.length, is_cover: photos.length === 0 }).select("id,image_url,alt_text,display_order,is_cover").single();
+        const { data, error: rowError } = await supabase.from("property_photos").insert({ property_id: property.id, image_url: path, alt_text: file.name.slice(0, 200), display_order: nextOrder, is_cover: shouldCover }).select("id,image_url,alt_text,display_order,is_cover").single();
         if (rowError || !data) { await supabase.storage.from("property-photos").remove([path]); throw rowError ?? new Error("Impossible d’enregistrer cette photo."); }
         const { data: signed } = await supabase.storage.from("property-photos").createSignedUrl(path, 3600);
         setPhotos((current) => [...current, data]);
         if (signed?.signedUrl) setPhotoUrls((current) => ({ ...current, [data.id]: signed.signedUrl }));
+        nextOrder += 1;
+        shouldCover = false;
       }
       setMessage("Les photos ont été ajoutées à votre galerie.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Une erreur est survenue pendant l’envoi."); }
@@ -84,7 +89,9 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     const { error: deleteError } = await supabase.from("property_photos").delete().eq("id", photo.id);
     if (deleteError) { setError(deleteError.message); return; }
     await supabase.storage.from("property-photos").remove([photo.image_url]);
-    setPhotos((current) => current.filter((item) => item.id !== photo.id));
+    const remaining = photos.filter((item) => item.id !== photo.id);
+    setPhotos(remaining);
+    if (photo.is_cover && remaining[0]) await setCover(remaining[0]);
     setPhotoUrls((current) => { const next = { ...current }; delete next[photo.id]; return next; });
     setMessage("La photo a été retirée de la galerie.");
   }
