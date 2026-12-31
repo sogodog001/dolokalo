@@ -1,33 +1,222 @@
 import Link from "next/link";
 import Brand from "@/components/brand";
+import { createClient } from "@/lib/supabase/server";
 import styles from "../experience.module.css";
 
-type Props = { searchParams: Promise<{ destination?: string; arrivee?: string; depart?: string; voyageurs?: string }> };
-export const metadata = { title: "Rechercher un hébergement" };
+type Props = {
+  searchParams: Promise<{
+    destination?: string;
+    arrivee?: string;
+    depart?: string;
+    voyageurs?: string;
+  }>;
+};
+
+type Property = {
+  id: string;
+  title: string;
+  slug: string;
+  property_type: string;
+  description: string | null;
+  address_line: string | null;
+  destination_id: string;
+  photos?: { image_url: string; alt_text: string | null; is_cover: boolean; display_order: number }[];
+  rooms?: { name: string; base_price: number; currency: string; max_guests: number; is_active: boolean }[];
+};
+
+export const metadata = { title: "Hébergements | DOLOKALO" };
+export const revalidate = 120;
+
+const propertyLabels: Record<string, string> = {
+  hotel: "Hôtel",
+  apartment: "Appartement",
+  villa: "Villa",
+  guesthouse: "Maison d’hôtes",
+  lodge: "Lodge",
+  resort: "Resort",
+};
 
 export default async function HebergementsPage({ searchParams }: Props) {
   const params = await searchParams;
-  const destination = params.destination?.trim();
-  return <main className={styles.page}>
-    <header className={styles.header}><Link href="/"><Brand /></Link><nav className={styles.navigation}><Link href="/">Accueil</Link><Link href="/explorer">Explorer</Link><Link href="/connexion">Connexion</Link><Link className={styles.navCta} href="/inscription">Créer un compte</Link></nav></header>
-    <section className={styles.destinations} style={{paddingTop:64}}>
-      <div className={styles.sectionHeading}><div><span>DOLOKALO / SÉJOURNER</span><h2>Trouvez votre prochain point de chute.</h2><p>Préparez votre séjour et centralisez les détails essentiels de votre recherche.</p></div></div>
-      <div className={styles.searchSection}>
-        <form className={styles.searchBar} action="/hebergements" method="get">
-          <label><span>DESTINATION</span><input name="destination" defaultValue={destination ?? ""} placeholder="Ville ou pays" /></label>
-          <label><span>ARRIVÉE</span><input name="arrivee" type="date" defaultValue={params.arrivee} /></label>
-          <label><span>DÉPART</span><input name="depart" type="date" defaultValue={params.depart} /></label>
-          <label><span>VOYAGEURS</span><select name="voyageurs" defaultValue={params.voyageurs ?? "2"}><option value="1">1 voyageur</option><option value="2">2 voyageurs</option><option value="3">3 voyageurs</option><option value="4">4 voyageurs</option><option value="5">5 voyageurs ou plus</option></select></label>
-          <button className={styles.searchButton} type="submit">Rechercher ↗</button>
-        </form>
-        <div style={{marginTop:24,padding:"19px 20px",background:"#fff",border:"1px solid #e3e9f3",borderRadius:12}}>
-          <span style={{fontSize:10,letterSpacing:1.2,fontWeight:800,color:"#174bdf"}}>ESPACE HÉBERGEMENTS</span>
-          <h3 style={{fontSize:19,color:"#101d3b",margin:"8px 0"}}>{destination ? `Votre recherche : ${destination}` : "Le catalogue d’hébergements se prépare."}</h3>
-          <p style={{fontSize:12,color:"#667085",lineHeight:1.7,margin:0}}>Le moteur de recherche et les fiches d’hébergements seront connectés à un catalogue réel dans une prochaine étape. Aucun établissement, tarif ou disponibilité fictif ne sera affiché.</p>
+  const destination = params.destination?.trim() ?? "";
+  const supabase = await createClient();
+
+  let destinationIds: string[] | null = null;
+  let destinationNotFound = false;
+
+  if (destination) {
+    const { data: matches, error: destinationError } = await supabase
+      .from("destinations")
+      .select("id")
+      .eq("is_published", true)
+      .ilike("name", `%${destination}%`);
+
+    if (!destinationError) {
+      destinationIds = (matches ?? []).map((item: { id: string }) => item.id);
+      destinationNotFound = destinationIds.length === 0;
+    }
+  }
+
+  let properties: Property[] = [];
+  let catalogueError = false;
+
+  if (!destinationNotFound) {
+    let query = supabase
+      .from("accommodation_properties")
+      .select("id,title,slug,property_type,description,address_line,destination_id")
+      .eq("status", "published")
+      .order("created_at", { ascending: false });
+
+    if (destinationIds) query = query.in("destination_id", destinationIds);
+
+    const { data, error } = await query;
+    catalogueError = Boolean(error);
+    properties = (data ?? []) as Property[];
+
+    if (properties.length > 0) {
+      const ids = properties.map((property) => property.id);
+      const [{ data: photos }, { data: rooms }] = await Promise.all([
+        supabase
+          .from("property_photos")
+          .select("property_id,image_url,alt_text,is_cover,display_order")
+          .in("property_id", ids)
+          .order("display_order"),
+        supabase
+          .from("room_types")
+          .select("property_id,name,base_price,currency,max_guests,is_active")
+          .in("property_id", ids)
+          .eq("is_active", true),
+      ]);
+
+      properties = properties.map((property) => ({
+        ...property,
+        photos: (photos ?? [])
+          .filter((photo: { property_id: string }) => photo.property_id === property.id)
+          .sort((a: { is_cover: boolean }, b: { is_cover: boolean }) => Number(b.is_cover) - Number(a.is_cover)),
+        rooms: (rooms ?? []).filter((room: { property_id: string }) => room.property_id === property.id),
+      }));
+    }
+  }
+
+  const hasSearchDates = Boolean(params.arrivee || params.depart);
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/"><Brand /></Link>
+        <nav className={styles.navigation}>
+          <Link href="/">Accueil</Link>
+          <Link href="/explorer">Explorer</Link>
+          <Link href="/connexion">Connexion</Link>
+          <Link className={styles.navCta} href="/inscription">Créer un compte</Link>
+        </nav>
+      </header>
+
+      <section className={styles.destinations} style={{ paddingTop: 64 }}>
+        <div className={styles.sectionHeading}>
+          <div>
+            <span>DOLOKALO / SÉJOURNER</span>
+            <h2>Trouvez votre prochain point de chute.</h2>
+            <p>Explorez des hébergements et préparez votre prochain séjour.</p>
+          </div>
         </div>
-      </div>
-      <div style={{marginTop:35}}><Link href="/" style={{color:"#174bdf",fontSize:13,fontWeight:700}}>← Retour à l’accueil</Link></div>
-    </section>
-    <footer className={styles.footer}><Brand /><span>Le monde de vos expériences.</span><span>© {new Date().getFullYear()} DOLOKALO</span></footer>
-  </main>;
+
+        <div className={styles.searchSection}>
+          <form className={styles.searchBar} action="/hebergements" method="get">
+            <label>
+              <span>DESTINATION</span>
+              <input name="destination" defaultValue={destination} placeholder="Ville ou pays" />
+            </label>
+            <label>
+              <span>ARRIVÉE</span>
+              <input name="arrivee" type="date" defaultValue={params.arrivee} />
+            </label>
+            <label>
+              <span>DÉPART</span>
+              <input name="depart" type="date" defaultValue={params.depart} />
+            </label>
+            <label>
+              <span>VOYAGEURS</span>
+              <select name="voyageurs" defaultValue={params.voyageurs ?? "2"}>
+                <option value="1">1 voyageur</option>
+                <option value="2">2 voyageurs</option>
+                <option value="3">3 voyageurs</option>
+                <option value="4">4 voyageurs</option>
+                <option value="5">5 voyageurs ou plus</option>
+              </select>
+            </label>
+            <button className={styles.searchButton} type="submit">Rechercher ↗</button>
+          </form>
+
+          {hasSearchDates && (
+            <p style={{ color: "#667085", fontSize: 12, margin: "14px 2px 0" }}>
+              Dates sélectionnées : {params.arrivee || "arrivée à préciser"} — {params.depart || "départ à préciser"}. La disponibilité sera confirmée à partir du calendrier réel de chaque hébergement.
+            </p>
+          )}
+        </div>
+
+        <div style={{ marginTop: 38 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 16, flexWrap: "wrap", marginBottom: 18 }}>
+            <div>
+              <span style={{ fontSize: 10, letterSpacing: 1.4, fontWeight: 800, color: "#174bdf" }}>SÉLECTION DOLOKALO</span>
+              <h3 style={{ color: "#101d3b", fontSize: 22, margin: "7px 0 0" }}>
+                {destination ? `Hébergements à ${destination}` : "Hébergements à découvrir"}
+              </h3>
+            </div>
+            <span style={{ color: "#667085", fontSize: 12 }}>{properties.length} établissement{properties.length > 1 ? "s" : ""}</span>
+          </div>
+
+          {catalogueError ? (
+            <div style={{ padding: 24, border: "1px solid #f0d4d4", borderRadius: 14, background: "#fffafa" }}>
+              <h3 style={{ margin: "0 0 8px", color: "#8f3030", fontSize: 16 }}>Le catalogue est momentanément indisponible.</h3>
+              <p style={{ margin: 0, color: "#667085", fontSize: 13 }}>Veuillez réessayer dans quelques instants.</p>
+            </div>
+          ) : properties.length === 0 ? (
+            <div style={{ padding: "34px 26px", border: "1px solid #e3e9f3", borderRadius: 16, background: "#fff", textAlign: "center" }}>
+              <div style={{ width: 48, height: 48, borderRadius: 14, background: "#eef3ff", color: "#174bdf", display: "grid", placeItems: "center", margin: "0 auto 16px", fontSize: 22 }}>⌂</div>
+              <h3 style={{ fontSize: 19, color: "#101d3b", margin: "0 0 9px" }}>
+                {destinationNotFound ? "Cette destination n’est pas encore référencée." : "Les premières adresses arrivent bientôt."}
+              </h3>
+              <p style={{ maxWidth: 520, margin: "0 auto", color: "#667085", fontSize: 13, lineHeight: 1.8 }}>
+                {destinationNotFound
+                  ? "Essayez le nom d’une autre ville ou explorez nos destinations pour trouver votre prochaine escapade."
+                  : "Aucun hébergement n’est actuellement publié dans notre catalogue. Nous afficherons ici uniquement des établissements réels, avec leurs informations et leurs tarifs vérifiés."}
+              </p>
+              <Link href="/explorer" style={{ display: "inline-block", marginTop: 19, color: "#174bdf", fontSize: 13, fontWeight: 750 }}>Explorer les destinations ↗</Link>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 18 }}>
+              {properties.map((property) => {
+                const cover = property.photos?.[0];
+                const lowestRoom = property.rooms?.length
+                  ? [...property.rooms].sort((a, b) => Number(a.base_price) - Number(b.base_price))[0]
+                  : null;
+                return (
+                  <article key={property.id} style={{ overflow: "hidden", border: "1px solid #e3e9f3", borderRadius: 15, background: "#fff" }}>
+                    {cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={cover.image_url} alt={cover.alt_text || property.title} style={{ width: "100%", height: 190, objectFit: "cover" }} />
+                    ) : (
+                      <div style={{ height: 190, background: "linear-gradient(135deg,#edf2ff,#f7f8fc)", display: "grid", placeItems: "center", color: "#64748b", fontSize: 12 }}>Photos à venir</div>
+                    )}
+                    <div style={{ padding: 17 }}>
+                      <span style={{ color: "#174bdf", fontSize: 10, fontWeight: 800, letterSpacing: 1 }}>{propertyLabels[property.property_type] || "Hébergement"}</span>
+                      <h3 style={{ color: "#101d3b", fontSize: 17, margin: "7px 0" }}>{property.title}</h3>
+                      {property.address_line && <p style={{ color: "#667085", fontSize: 12, margin: "0 0 8px" }}>{property.address_line}</p>}
+                      {property.description && <p style={{ color: "#667085", fontSize: 12, lineHeight: 1.65 }}>{property.description.slice(0, 130)}{property.description.length > 130 ? "…" : ""}</p>}
+                      {lowestRoom && <p style={{ color: "#101d3b", fontSize: 13, fontWeight: 700 }}>À partir de {Number(lowestRoom.base_price).toLocaleString("fr-FR")} {lowestRoom.currency} / nuit</p>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div style={{ marginTop: 35 }}><Link href="/" style={{ color: "#174bdf", fontSize: 13, fontWeight: 700 }}>← Retour à l’accueil</Link></div>
+      </section>
+
+      <footer className={styles.footer}><Brand /><span>Le monde de vos expériences.</span><span>© {new Date().getFullYear()} DOLOKALO</span></footer>
+    </main>
+  );
 }
