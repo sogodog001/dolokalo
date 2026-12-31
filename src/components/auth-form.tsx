@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Brand from "@/components/brand";
 import { createClient } from "@/lib/supabase/client";
 
@@ -18,6 +18,9 @@ const copy = {
 export default function AuthForm({ mode }: { mode: Mode }) {
   const supabase = createClient();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+  const destination = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/espace";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +46,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         });
         if (authError) throw authError;
         if (data.session) {
-          router.push("/espace");
+          router.push(destination);
           router.refresh();
         } else {
           setMessage("Votre demande a été enregistrée. Consultez votre boîte mail pour confirmer votre adresse.");
