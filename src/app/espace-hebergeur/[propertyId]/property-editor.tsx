@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Property = { id: string; title: string; property_type: string; description: string | null; address_line: string | null; postal_code: string | null; check_in_time: string | null; check_out_time: string | null; status: string };
 type Destination = { id: string; name: string; country_code: string | null } | null;
 type Room = { id: string; name: string; description: string | null; max_guests: number; bed_configuration: string | null; base_price: number; currency: string; total_units: number; is_active: boolean };
+type Photo = { id: string; image_url: string; alt_text: string | null; display_order: number; is_cover: boolean };
 
-export default function PropertyEditor({ property, destination, initialRooms }: { property: Property; destination: Destination; initialRooms: Room[] }) {
+export default function PropertyEditor({ property, destination, initialRooms, initialPhotos }: { property: Property; destination: Destination; initialRooms: Room[]; initialPhotos: Photo[] }) {
   const supabase = createClient();
   const router = useRouter();
   const [description, setDescription] = useState(property.description ?? "");
@@ -17,6 +18,9 @@ export default function PropertyEditor({ property, destination, initialRooms }: 
   const [checkIn, setCheckIn] = useState(property.check_in_time?.slice(0,5) ?? "14:00");
   const [checkOut, setCheckOut] = useState(property.check_out_time?.slice(0,5) ?? "11:00");
   const [rooms, setRooms] = useState(initialRooms);
+  const [photos, setPhotos] = useState(initialPhotos);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [uploading, setUploading] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [capacity, setCapacity] = useState("2");
   const [price, setPrice] = useState("");
@@ -25,6 +29,64 @@ export default function PropertyEditor({ property, destination, initialRooms }: 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+
+  useEffect(() => {
+    let active = true;
+    async function loadPhotoUrls() {
+      const entries = await Promise.all(initialPhotos.map(async (photo) => {
+        const { data } = await supabase.storage.from("property-photos").createSignedUrl(photo.image_url, 3600);
+        return [photo.id, data?.signedUrl ?? ""] as const;
+      }));
+      if (active) setPhotoUrls(Object.fromEntries(entries));
+    }
+    void loadPhotoUrls();
+    return () => { active = false; };
+  }, [initialPhotos, supabase]);
+
+  async function uploadPhotos(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!files.length) return;
+    setUploading(true); setError(""); setMessage("");
+    try {
+      for (const file of files) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Formats acceptés : JPG, PNG et WebP.");
+        if (file.size > 8 * 1024 * 1024) throw new Error("Chaque image doit faire 8 Mo maximum.");
+        const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+        const path = property.id + "/" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await supabase.storage.from("property-photos").upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw uploadError;
+        const { data, error: rowError } = await supabase.from("property_photos").insert({ property_id: property.id, image_url: path, alt_text: file.name.slice(0, 200), display_order: photos.length, is_cover: photos.length === 0 }).select("id,image_url,alt_text,display_order,is_cover").single();
+        if (rowError || !data) { await supabase.storage.from("property-photos").remove([path]); throw rowError ?? new Error("Impossible d’enregistrer cette photo."); }
+        const { data: signed } = await supabase.storage.from("property-photos").createSignedUrl(path, 3600);
+        setPhotos((current) => [...current, data]);
+        if (signed?.signedUrl) setPhotoUrls((current) => ({ ...current, [data.id]: signed.signedUrl }));
+      }
+      setMessage("Les photos ont été ajoutées à votre galerie.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Une erreur est survenue pendant l’envoi."); }
+    finally { setUploading(false); }
+  }
+
+  async function setCover(photo: Photo) {
+    setError(""); setMessage("");
+    const { error: clearError } = await supabase.from("property_photos").update({ is_cover: false }).eq("property_id", property.id);
+    if (clearError) { setError(clearError.message); return; }
+    const { error: coverError } = await supabase.from("property_photos").update({ is_cover: true }).eq("id", photo.id);
+    if (coverError) { setError(coverError.message); return; }
+    setPhotos((current) => current.map((item) => ({ ...item, is_cover: item.id === photo.id })));
+    setMessage("La photo principale a été mise à jour.");
+  }
+
+  async function deletePhoto(photo: Photo) {
+    setError(""); setMessage("");
+    const { error: deleteError } = await supabase.from("property_photos").delete().eq("id", photo.id);
+    if (deleteError) { setError(deleteError.message); return; }
+    await supabase.storage.from("property-photos").remove([photo.image_url]);
+    setPhotos((current) => current.filter((item) => item.id !== photo.id));
+    setPhotoUrls((current) => { const next = { ...current }; delete next[photo.id]; return next; });
+    setMessage("La photo a été retirée de la galerie.");
+  }
 
   async function saveDetails(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
@@ -83,6 +145,9 @@ export default function PropertyEditor({ property, destination, initialRooms }: 
       </div>
     </section>
     {(message || error) && <div className="lg:col-span-2">{error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}</div>}
-    <div className="lg:col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white p-5"><p className="font-bold text-slate-900">Prochaine étape : les photos</p><p className="mt-1 text-sm leading-6 text-slate-500">La galerie sera activée après la configuration sécurisée du stockage des images. Votre fiche reste privée et en brouillon jusqu’à sa validation.</p></div>
+    <section className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">ÉTAPE 4 / VISUELS</p><h2 className="mt-2 text-xl font-bold text-slate-950">Galerie photos</h2><p className="mt-1 text-sm text-slate-500">Ajoutez des images authentiques. JPG, PNG ou WebP · 8 Mo maximum par image.</p></div><label className="cursor-pointer rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white">{uploading ? "Envoi en cours…" : "+ Ajouter des photos"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading} onChange={uploadPhotos} className="hidden" /></label></div>
+      {photos.length ? <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{photos.map((photo) => <div key={photo.id} className="overflow-hidden rounded-xl border border-slate-200"><div className="aspect-[4/3] bg-slate-100">{photoUrls[photo.id] ? <img src={photoUrls[photo.id]} alt={photo.alt_text ?? property.title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-400">Chargement…</div>}</div><div className="space-y-2 p-3">{photo.is_cover && <span className="inline-block rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">Photo principale</span>}<button type="button" onClick={() => void setCover(photo)} disabled={photo.is_cover} className="block text-left text-xs font-semibold text-blue-700 disabled:text-slate-400">{photo.is_cover ? "Déjà sélectionnée" : "Définir comme principale"}</button><button type="button" onClick={() => void deletePhoto(photo)} className="text-xs font-semibold text-red-600">Retirer la photo</button></div></div>)}</div> : <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center"><p className="font-semibold text-slate-700">Votre galerie est vide</p><p className="mt-1 text-xs text-slate-500">Ajoutez quelques photos pour présenter votre établissement.</p></div>}
+    </section>
   </div>;
 }
