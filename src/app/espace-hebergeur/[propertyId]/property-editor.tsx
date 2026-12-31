@@ -12,6 +12,7 @@ type Photo = { id: string; image_url: string; alt_text: string | null; display_o
 export default function PropertyEditor({ property, destination, initialRooms, initialPhotos }: { property: Property; destination: Destination; initialRooms: Room[]; initialPhotos: Photo[] }) {
   const supabase = createClient();
   const router = useRouter();
+  const priceCurrency = ({ ML: "XOF", SN: "XOF", MA: "MAD", TR: "TRY", FR: "EUR", KE: "KES", ZA: "ZAR" } as Record<string, string>)[destination?.country_code ?? ""] ?? "XOF";
   const [description, setDescription] = useState(property.description ?? "");
   const [address, setAddress] = useState(property.address_line ?? "");
   const [postalCode, setPostalCode] = useState(property.postal_code ?? "");
@@ -103,7 +104,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     const { data, error: insertError } = await supabase.from("room_types").insert({
       property_id: property.id, name: roomName.trim(), max_guests: Number(capacity),
-      base_price: Number(price), currency: ({ ML: "XOF", SN: "XOF", MA: "MAD", TR: "TRY", FR: "EUR", KE: "KES", ZA: "ZAR" } as Record<string, string>)[destination?.country_code ?? ""] ?? "XOF",
+      base_price: Number(price), currency: priceCurrency,
       total_units: Number(units), bed_configuration: bed, is_active: true,
     }).select("id,name,description,max_guests,bed_configuration,base_price,currency,total_units,is_active").single();
     setBusy(false);
@@ -139,7 +140,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
             <label className="text-xs font-bold text-slate-700">Voyageurs max.<input required type="number" min="1" max="20" value={capacity} onChange={(e) => setCapacity(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label>
             <label className="text-xs font-bold text-slate-700">Nombre de chambres<input required type="number" min="1" max="500" value={units} onChange={(e) => setUnits(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label>
           </div>
-          <label className="block text-xs font-bold text-slate-700">Prix par nuit (XOF)<input required type="number" min="1" step="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Ex. 25000" className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label>
+          <label className="block text-xs font-bold text-slate-700">Prix par nuit ({priceCurrency})<input required type="number" min="1" step="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Ex. 25000" className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label>
           <button disabled={busy} className="w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800 disabled:opacity-50">{busy ? "Enregistrement…" : "+ Ajouter cette catégorie"}</button>
         </form>
       </div>
