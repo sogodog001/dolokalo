@@ -18,9 +18,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ prope
     .eq("id", propertyId).maybeSingle();
   if (!property) notFound();
 
-  const [{ data: destination }, { data: rooms }] = await Promise.all([
+  const [{ data: destination }, { data: rooms }, { data: photos }] = await Promise.all([
     supabase.from("destinations").select("id,name,country_code").eq("id", property.destination_id).maybeSingle(),
     supabase.from("room_types").select("id,name,description,max_guests,bed_configuration,base_price,currency,total_units,is_active").eq("property_id", property.id).order("created_at"),
+    supabase.from("property_photos").select("id,image_url,alt_text,display_order,is_cover").eq("property_id", property.id).order("display_order"),
   ]);
 
   return <main className="min-h-screen bg-[#f6f8fc] text-slate-900">
@@ -29,7 +30,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ prope
       <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">ESPACE HÉBERGEUR / CONFIGURATION</p>
       <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#102044] sm:text-4xl">{property.title}</h1>
       <p className="mt-2 text-sm text-slate-500">Complétez les informations qui permettront aux voyageurs de comprendre votre établissement.</p>
-      <div className="mt-8"><PropertyEditor property={property} destination={destination} initialRooms={rooms ?? []} /></div>
+      <div className="mt-8"><PropertyEditor property={property} destination={destination} initialRooms={rooms ?? []} initialPhotos={photos ?? []} /></div>
     </div>
   </main>;
 }
