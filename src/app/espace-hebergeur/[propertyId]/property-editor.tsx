@@ -139,7 +139,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
       } else {
         setMessage(uploadedPhotos.length + " photo(s) ajoutée(s) et enregistrée(s) dans votre galerie.");
       }
-      if (uploadedPhotos.length) router.refresh();
+      // L’état local est déjà mis à jour : ne pas rafraîchir la route après l’envoi des photos.
     } finally {
       input.value = "";
       setUploading(false);
