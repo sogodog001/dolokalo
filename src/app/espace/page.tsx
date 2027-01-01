@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Brand from "@/components/brand";
 import SignOut from "@/components/sign-out";
+import NotificationBell from "@/components/notification-bell";
 
 export const metadata = { title: "Mon espace | DOLOKALO" };
 
@@ -15,7 +16,7 @@ export default async function Espace() {
   const { count: unreadNotifications } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
 
   return <main className="shell">
-    <nav className="nav"><Brand /><SignOut /></nav>
+    <nav className="nav"><Brand /><div style={{ display: "flex", alignItems: "center", gap: 12 }}><NotificationBell initialCount={unreadNotifications ?? 0} /><SignOut /></div></nav>
     <section className="dashboard">
       <div className="eyebrow"><span className="eyedot" /> ESPACE PERSONNEL</div>
       <h1 style={{ fontSize: 42, letterSpacing: -2, color: "#0B1B4B", margin: "22px 0 8px" }}>Bienvenue, {displayName}.</h1>
