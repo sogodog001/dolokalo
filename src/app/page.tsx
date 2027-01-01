@@ -11,7 +11,7 @@ const destinations = [
 export default function Home() {
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${styles.motionNav}`}>
         <Link href="/" aria-label="DOLOKALO, accueil"><Brand /></Link>
         <nav className={styles.navigation} aria-label="Navigation principale">
           <Link href="/explorer">Explorer</Link>
@@ -21,7 +21,7 @@ export default function Home() {
         </nav>
       </header>
 
-      <section className={styles.hero}>
+      <section className={`${styles.hero} ${styles.motionHero}`}>
         <div className={styles.heroCopy}>
           <div className={styles.kicker}><span /> LE MONDE DE VOS EXPÉRIENCES</div>
           <h1>Le monde s’ouvre.<br /><em>À vous de vivre.</em></h1>
@@ -41,7 +41,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className={styles.searchSection} aria-label="Rechercher un séjour">
+      <section className={`${styles.searchSection} ${styles.motionSection}`} aria-label="Rechercher un séjour">
         <div className={styles.searchIntro}><span>PLANIFIEZ VOTRE PROCHAIN DÉPART</span><h2>Où souhaitez-vous aller ?</h2></div>
         <form className={styles.searchBar} action="/hebergements" method="get">
           <label><span>DESTINATION</span><input name="destination" placeholder="Ville, pays ou région" /></label>
@@ -52,17 +52,17 @@ export default function Home() {
         </form>
       </section>
 
-      <section className={styles.destinations}>
+      <section className={`${styles.destinations} ${styles.motionSection}`}>
         <div className={styles.sectionHeading}><div><span>PREMIÈRES INSPIRATIONS</span><h2>Le monde vous attend.</h2><p>Quelques destinations pour commencer à imaginer votre prochain voyage.</p></div><Link href="/explorer">Voir explorer <span>↗</span></Link></div>
         <div className={styles.destinationGrid}>
-          {destinations.map((destination) => <article className={styles.destinationCard} key={destination.name}>
+          {destinations.map((destination) => <article className={`${styles.destinationCard} ${styles.motionCard}`} style={{ animationDelay: `${0.08 * destinations.indexOf(destination)}s` }} key={destination.name}>
             <div className={styles.destinationImage} style={{ backgroundImage: `url("${destination.image}")` }} />
             <div className={styles.destinationInfo}><span>{destination.country}</span><h3>{destination.name}</h3><p>{destination.note}</p></div>
           </article>)}
         </div>
       </section>
 
-      <section className={styles.dualSection}>
+      <section className={`${styles.dualSection} ${styles.motionSection}`}>
         <Link href="/explorer" className={styles.featurePanel}><span>01 / EXPLORER</span><h2>Des lieux à découvrir.<br />Des expériences à vivre.</h2><p>Parcourez les destinations et trouvez l’inspiration pour votre prochain départ.</p><b>Explorer les destinations ↗</b></Link>
         <Link href="/hebergements" className={styles.featurePanel + " " + styles.stayPanel}><span>02 / SÉJOURNER</span><h2>Le bon endroit<br />pour votre séjour.</h2><p>Préparez votre recherche d’hébergement et centralisez les informations de votre voyage.</p><b>Découvrir les hébergements ↗</b></Link>
       </section>
