@@ -19,6 +19,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
   const [checkIn, setCheckIn] = useState(property.check_in_time?.slice(0,5) ?? "14:00");
   const [checkOut, setCheckOut] = useState(property.check_out_time?.slice(0,5) ?? "11:00");
   const [rooms, setRooms] = useState(initialRooms);
+  const [status, setStatus] = useState(property.status);
   const [photos, setPhotos] = useState(initialPhotos);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
@@ -107,6 +108,51 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     setMessage("Les informations de l’établissement ont été enregistrées."); router.refresh();
   }
 
+  async function togglePublication() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const nextStatus = status === "published" ? "paused" : "published";
+      if (nextStatus === "published") {
+        if (description.trim().length < 40) throw new Error("Ajoutez une description d’au moins 40 caractères.");
+        if (!address.trim()) throw new Error("Renseignez l’adresse de l’établissement.");
+        if (!rooms.some((room) => room.is_active)) throw new Error("Ajoutez au moins une catégorie de chambre active.");
+        if (photos.length === 0) throw new Error("Ajoutez au moins une photo authentique de l’établissement.");
+
+        const activeRoomIds = rooms.filter((room) => room.is_active).map((room) => room.id);
+        const today = new Date().toISOString().slice(0, 10);
+        const horizon = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+        const { data: availability, error: availabilityError } = await supabase
+          .from("room_availability")
+          .select("room_type_id")
+          .in("room_type_id", activeRoomIds)
+          .gte("stay_date", today)
+          .lte("stay_date", horizon)
+          .eq("is_closed", false)
+          .gt("available_units", 0);
+        if (availabilityError) throw availabilityError;
+        const configuredRooms = new Set((availability ?? []).map((day: { room_type_id: string }) => day.room_type_id));
+        if (activeRoomIds.some((id) => !configuredRooms.has(id))) {
+          throw new Error("Configurez au moins une date ouverte avec des chambres disponibles pour chaque catégorie dans le calendrier.");
+        }
+      }
+
+      const { error: updateError } = await supabase
+        .from("accommodation_properties")
+        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .eq("id", property.id);
+      if (updateError) throw updateError;
+      setStatus(nextStatus);
+      setMessage(nextStatus === "published"
+        ? "Votre établissement est maintenant publié et visible dans le catalogue."
+        : "Votre établissement est en pause et n’apparaît plus dans le catalogue.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible de modifier le statut de l’établissement.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function addRoom(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     const { data, error: insertError } = await supabase.from("room_types").insert({
@@ -120,7 +166,18 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     setMessage("La catégorie de chambre a été ajoutée."); router.refresh();
   }
 
-  return <div className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4"><div><p className="text-sm font-bold text-slate-900">Gérer les disponibilités</p><p className="mt-1 text-xs text-slate-600">Configurez les dates ouvertes, les fermetures et les tarifs journaliers.</p></div><a href={`/espace-hebergeur/${property.id}/disponibilites`} className="rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white">Ouvrir le calendrier →</a></div><div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
+  return <div className="space-y-5">
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div>
+        <p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">STATUT DE L’ÉTABLISSEMENT</p>
+        <p className="mt-2 text-sm font-bold text-slate-900">{status === "published" ? "Publié et visible par les voyageurs" : status === "paused" ? "En pause" : "Brouillon — non visible publiquement"}</p>
+        <p className="mt-1 text-xs text-slate-500">La publication exige une présentation complète, une chambre, une photo et une disponibilité ouverte.</p>
+      </div>
+      <button type="button" onClick={() => void togglePublication()} disabled={busy || status === "archived"} className="rounded-xl bg-[#174bdf] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
+        {busy ? "Mise à jour…" : status === "published" ? "Mettre en pause" : "Publier l’établissement"}
+      </button>
+    </section>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4"><div><p className="text-sm font-bold text-slate-900">Gérer les disponibilités</p><p className="mt-1 text-xs text-slate-600">Configurez les dates ouvertes, les fermetures et les tarifs journaliers.</p></div><a href={`/espace-hebergeur/${property.id}/disponibilites`} className="rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white">Ouvrir le calendrier →</a></div><div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
       <div className="mb-6"><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">ÉTAPE 2 / PRÉSENTATION</p><h2 className="mt-2 text-xl font-bold text-slate-950">Informations de l’établissement</h2><p className="mt-1 text-sm text-slate-500">{destination?.name ?? "Destination non renseignée"} · Enregistré comme brouillon</p></div>
       <form onSubmit={saveDetails} className="space-y-4">
