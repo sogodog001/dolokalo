@@ -12,7 +12,7 @@ type Organization = { id: string; name: string; status: string; properties: Prop
 
 const types = [
   ["hotel", "Hôtel"], ["apartment", "Appartement"], ["villa", "Villa"],
-  ["guesthouse", "Maison d’hôtes"], ["lodge", "Lodge"], ["resort", "Resort"],
+  ["guesthouse", "Maison d’hôtes"], ["resort", "Resort"],
 ];
 
 function slugify(value: string) {
