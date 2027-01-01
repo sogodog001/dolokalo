@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function HostAccess() {
   const router = useRouter();
-  const params = useSearchParams();
   const started = useRef(false);
   const [message, setMessage] = useState("Ouverture de votre espace professionnel…");
   const [error, setError] = useState("");
@@ -16,7 +15,7 @@ export default function HostAccess() {
     started.current = true;
     let active = true;
     const supabase = createClient();
-    const next = params.get("next");
+    const next = new URLSearchParams(window.location.search).get("next");
     const destination = next && next.startsWith("/espace-hebergeur") && !next.includes("..") ? next : "/espace-hebergeur";
 
     async function enter() {
@@ -36,7 +35,7 @@ export default function HostAccess() {
       setError(cause instanceof Error ? cause.message : "L’accès automatique est indisponible pour le moment.");
     });
     return () => { active = false; };
-  }, [params, router]);
+  }, [router]);
 
   return <section className="mx-auto flex min-h-[60vh] w-full max-w-xl flex-col items-center justify-center px-6 text-center">
     <div className="mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-blue-600 text-2xl font-black text-white shadow-lg shadow-blue-600/20">D</div>
