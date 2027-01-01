@@ -162,7 +162,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${styles.motionNav}`}>
         <Brand />
         <nav className={styles.navigation}>
           <Link href="/">Accueil</Link>
@@ -172,7 +172,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
         </nav>
       </header>
 
-      <section className={styles.destinations} style={{ paddingTop: 64 }}>
+      <section className={`${styles.destinations} ${styles.motionSection}`} style={{ paddingTop: 64 }}>
         <div className={styles.sectionHeading}>
           <div>
             <span>DOLOKALO / SÉJOURNER</span>
@@ -274,7 +274,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
                   ? [...property.rooms].sort((a, b) => Number(a.base_price) - Number(b.base_price))[0]
                   : null;
                 return (
-                  <Link href={`/hebergements/${property.slug}?arrivee=${params.arrivee ?? ""}&depart=${params.depart ?? ""}&voyageurs=${params.voyageurs ?? "2"}`} key={property.id} style={{ display: "block", overflow: "hidden", border: "1px solid #e3e9f3", borderRadius: 15, background: "#fff", color: "inherit", textDecoration: "none" }}>
+                  <Link href={`/hebergements/${property.slug}?arrivee=${params.arrivee ?? ""}&depart=${params.depart ?? ""}&voyageurs=${params.voyageurs ?? "2"}`} key={property.id} className={styles.motionCard} style={{ display: "block", overflow: "hidden", border: "1px solid #e3e9f3", borderRadius: 15, background: "#fff", color: "inherit", textDecoration: "none", animationDelay: `${Math.min(properties.indexOf(property), 7) * 65}ms` }}>
                   <article>
                     {cover ? (
                       // eslint-disable-next-line @next/next/no-img-element
