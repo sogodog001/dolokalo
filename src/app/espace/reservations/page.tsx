@@ -61,7 +61,7 @@ export default async function MyBookingsPage() {
 
   return <main className="min-h-screen bg-[#f6f8fc] text-slate-900">
     <TravelerNavigation active="reservations" unreadCount={unreadNotifications ?? 0} />
-    <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+    <div className="motion-enter mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
       <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">DOLOKALO / ESPACE VOYAGEUR</p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -72,7 +72,7 @@ export default async function MyBookingsPage() {
       </div>
 
       {error ? <div className="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">Impossible de charger vos réservations pour le moment. Veuillez réessayer plus tard.</div> : rows.length === 0 ? (
-        <section className="mt-9 rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+        <section className="motion-enter motion-delay-2 mt-9 rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
           <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-blue-50 text-2xl text-blue-700">⌂</div>
           <h2 className="mt-5 text-xl font-bold text-[#102044]">Votre prochain séjour commence ici.</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-slate-500">Vous n’avez pas encore envoyé de demande de réservation. Explorez les destinations et trouvez un hébergement qui vous correspond.</p>
@@ -88,7 +88,7 @@ export default async function MyBookingsPage() {
             const property = properties.find((item) => item.id === booking.property_id);
             const room = rooms.find((item) => item.id === booking.room_type_id);
             const status = booking.status || "pending";
-            return <article key={booking.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            return <article key={booking.id} style={{ animationDelay: `${Math.min(rows.indexOf(booking), 6) * 65}ms` }} className="motion-enter rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold tracking-[.16em] text-slate-400">RÉSERVATION · {booking.id.slice(0, 8).toUpperCase()}</p>
