@@ -23,7 +23,7 @@ type Property = {
   address_line: string | null;
   destination_id: string;
   photos?: { image_url: string; alt_text: string | null; is_cover: boolean; display_order: number }[];
-  rooms?: { name: string; base_price: number; currency: string; max_guests: number; is_active: boolean }[];
+  rooms?: { id: string; name: string; base_price: number; currency: string; max_guests: number; is_active: boolean }[];
 };
 
 export const metadata = { title: "Hébergements | DOLOKALO" };
@@ -98,7 +98,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
           .order("display_order"),
         supabase
           .from("room_types")
-          .select("property_id,name,base_price,currency,max_guests,is_active")
+          .select("id,property_id,name,base_price,currency,max_guests,is_active")
           .in("property_id", ids)
           .eq("is_active", true),
       ]);
