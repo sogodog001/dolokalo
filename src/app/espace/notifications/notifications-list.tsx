@@ -67,7 +67,7 @@ export default function NotificationsList({ initialItems }: { initialItems: Noti
       <h2 className="mt-5 text-lg font-bold text-[#102044]">Vous êtes à jour.</h2>
       <p className="mt-2 text-sm text-slate-500">Les mises à jour de vos réservations apparaîtront ici.</p>
     </div> : <div className="space-y-3">
-      {items.map((item) => <article key={item.id} className={"rounded-2xl border bg-white p-5 shadow-sm " + (item.read_at ? "border-slate-200" : "border-blue-200 ring-1 ring-blue-100")}>
+      {items.map((item, index) => <article key={item.id} style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }} className={"motion-enter rounded-2xl border bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md " + (item.read_at ? "border-slate-200" : "border-blue-200 ring-1 ring-blue-100")}>
         <div className="flex items-start gap-4">
           <div className={"mt-1 grid size-10 shrink-0 place-items-center rounded-xl " + (item.read_at ? "bg-slate-100 text-slate-500" : "bg-blue-50 text-blue-700")}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
