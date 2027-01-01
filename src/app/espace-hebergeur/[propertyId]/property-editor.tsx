@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+impor
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div>
+        <p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">DERNIÈRE ÉTAPE / MISE EN LIGNE</p>
+        <p className="mt-2 text-sm font-bold text-slate-900">{status === "published" ? "Publié et visible par les voyageurs" : status === "paused" ? "En pause" : "Brouillon — non visible publiquement"}</p>
+        <p className="mt-1 text-xs text-slate-500">Vérifiez les informations, les chambres, les photos et les disponibilités avant de rendre votre établissement visible aux voyageurs.</p>
+      </div>
+      <button type="button" onClick={() => void togglePublication()} disabled={busy || status === "archived"} className="rounded-xl bg-[#174bdf] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
+        {busy ? "Mise à jour…" : status === "published" ? "Mettre en pause" : "Publier l’établissement"}
+      </button>
+    </section>t { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -180,16 +190,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
   }
 
   return <div className="space-y-5">
-    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div>
-        <p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">STATUT DE L’ÉTABLISSEMENT</p>
-        <p className="mt-2 text-sm font-bold text-slate-900">{status === "published" ? "Publié et visible par les voyageurs" : status === "paused" ? "En pause" : "Brouillon — non visible publiquement"}</p>
-        <p className="mt-1 text-xs text-slate-500">La publication exige une présentation complète, une chambre, une photo et une disponibilité ouverte.</p>
-      </div>
-      <button type="button" onClick={() => void togglePublication()} disabled={busy || status === "archived"} className="rounded-xl bg-[#174bdf] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? "Mise à jour…" : status === "published" ? "Mettre en pause" : "Publier l’établissement"}
-      </button>
-    </section>
+
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4"><div><p className="text-sm font-bold text-slate-900">Gérer les disponibilités</p><p className="mt-1 text-xs text-slate-600">Configurez les dates ouvertes, les fermetures et les tarifs journaliers.</p></div><a href={`/espace-hebergeur/${property.id}/disponibilites`} className="rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white">Ouvrir le calendrier →</a></div><div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
       <div className="mb-6"><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">ÉTAPE 2 / PRÉSENTATION</p><h2 className="mt-2 text-xl font-bold text-slate-950">Informations de l’établissement</h2><p className="mt-1 text-sm text-slate-500">{destination?.name ?? "Destination non renseignée"} · Enregistré comme brouillon</p></div>
