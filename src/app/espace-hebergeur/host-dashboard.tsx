@@ -97,8 +97,8 @@ export default function HostDashboard({ destinations, initialOrganizations }: { 
         <div className="grid gap-4 sm:grid-cols-3">
           {[
             ["En ligne", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "published").length, 0)), "Visibles par les voyageurs"],
-            ["Brouillons", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "draft").length, 0)), "Établissements en préparation"],
             ["Établissements", String(organizations.reduce((n, org) => n + org.properties.length, 0)), "Total de vos fiches"],
+            ["Brouillons", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "draft").length, 0)), "Établissements en préparation"],
           ].map(([label, value, hint]) => (
             <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-xs font-semibold text-slate-500">{label}</p>
