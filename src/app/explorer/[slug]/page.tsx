@@ -8,10 +8,20 @@ export const revalidate = 300;
 
 async function loadDestination(slug: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("destinations")
-    .select("id,name,slug,country_code,region,summary,description,cover_image_url,highlights,parent:destinations!destinations_parent_id_fkey(name)")
+  const { data, error } = await supabase.from("destinations")
+    .select("id,name,slug,country_code,region,summary,description,cover_image_url,highlights,parent_id")
     .eq("slug", slug).eq("kind", "city").eq("is_published", true).maybeSingle();
-  return data;
+
+  if (error || !data) return null;
+
+  let parentName: string | null = null;
+  if (data.parent_id) {
+    const { data: parent } = await supabase.from("destinations")
+      .select("name").eq("id", data.parent_id).maybeSingle();
+    parentName = parent?.name ?? null;
+  }
+
+  return { ...data, parentName };
 }
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}) {
@@ -24,10 +34,10 @@ export default async function DestinationPage({params}:{params:Promise<{slug:str
   const {slug} = await params;
   const item = await loadDestination(slug);
   if (!item) notFound();
-  const country = (item as any).parent?.name ?? item.country_code ?? "";
+  const country = item.parentName ?? item.country_code ?? "";
 
   return <main className={styles.page}>
-    <header className={styles.header}><Link href="/"><Brand/></Link><nav className={styles.navigation}><Link href="/explorer">Explorer</Link><Link href="/hebergements">Hébergements</Link><Link href="/connexion">Connexion</Link><Link className={styles.navCta} href="/inscription">Créer un compte</Link></nav></header>
+    <header className={styles.header}><Brand/><nav className={styles.navigation}><Link href="/explorer">Explorer</Link><Link href="/hebergements">Hébergements</Link><Link href="/connexion">Connexion</Link><Link className={styles.navCta} href="/inscription">Créer un compte</Link></nav></header>
     <section className={styles.destinationDetail}><Link href="/explorer" className={styles.backLink}>← Toutes les destinations</Link>
       <div className={styles.detailHero} style={{backgroundImage:`linear-gradient(90deg,rgba(5,17,42,.78),rgba(5,17,42,.12)),url("${item.cover_image_url ?? ""}")`}}><span>{country} · {item.region ?? "Destination"}</span><h1>{item.name}</h1><p>{item.summary}</p></div>
       <div className={styles.detailColumns}><article><span className={styles.detailEyebrow}>À PROPOS</span><h2>Découvrez {item.name}.</h2><p>{item.description}</p><h3>À explorer</h3><ul>{(item.highlights ?? []).map((x: string)=><li key={x}>{x}</li>)}</ul></article>
