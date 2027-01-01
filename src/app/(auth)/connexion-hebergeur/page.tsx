@@ -1,3 +1,4 @@
-import AuthForm from "../../../components/auth-form";
-export const metadata = { title: "Connexion professionnelle | DOLOKALO" };
-export default function Page() { return <AuthForm mode="login" audience="host" />; }
+import HostAccess from "@/components/host-access";
+export const metadata = { title: "Espace professionnel | DOLOKALO" };
+export const dynamic = "force-dynamic";
+export default function Page() { return <HostAccess />; }
