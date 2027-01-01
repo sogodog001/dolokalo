@@ -102,12 +102,12 @@ export default async function HebergementsPage({ searchParams }: Props) {
         rooms: (rooms ?? []).filter((room: { property_id: string }) => room.property_id === property.id),
       }));
 
-      properties = properties.filter((property) => {
-        const matchingRooms = (property.rooms ?? []).filter((room) =>
+      properties = properties.map((property) => ({
+        ...property,
+        rooms: (property.rooms ?? []).filter((room) =>
           Number(room.max_guests) >= guests && (!budget || Number(room.base_price) <= budget)
-        );
-        return matchingRooms.length > 0;
-      });
+        ),
+      })).filter((property) => (property.rooms ?? []).length > 0);
 
       properties = await Promise.all(properties.map(async (property) => ({
         ...property,
