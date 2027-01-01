@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function HostPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/connexion?next=/espace-hebergeur");
+  if (!user) redirect("/connexion-hebergeur?next=/espace-hebergeur");
 
   const [{ data: destinations }, { data: organizations }] = await Promise.all([
     supabase.from("destinations").select("id,name,country_code").eq("kind", "city").eq("is_published", true).order("display_order"),
