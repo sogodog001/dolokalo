@@ -75,7 +75,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
       };
       if (!response.ok) throw new Error(result.error ?? "L’envoi des photos a échoué.");
       const uploaded = result.photos ?? [];
-      setPhotos((current) => [...current, ...uploaded.map(({ signed_url: _signedUrl, ...photo }) => photo)]);
+      setPhotos((current) => [...current, ...uploaded.map((photo) => ({ id: photo.id, image_url: photo.image_url, alt_text: photo.alt_text, display_order: photo.display_order, is_cover: photo.is_cover }))]);
       setPhotoUrls((current) => ({
         ...current,
         ...Object.fromEntries(uploaded.map((photo) => [photo.id, photo.signed_url])),
