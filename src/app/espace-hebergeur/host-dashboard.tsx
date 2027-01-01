@@ -39,7 +39,9 @@ export default function HostDashboard({ destinations, initialOrganizations }: { 
       if (!raw) return;
       const pending = JSON.parse(raw) as { path?: string; expiresAt?: number };
       const validPath = typeof pending.path === "string" &&
-        /^\\/espace-hebergeur\\/[a-zA-Z0-9-]+$/.test(pending.path);
+        pending.path.startsWith("/espace-hebergeur/") &&
+        pending.path.split("/").length === 3 &&
+        !pending.path.includes("..");
       if (validPath && typeof pending.expiresAt === "number" && pending.expiresAt > Date.now()) {
         window.localStorage.removeItem(key);
         router.replace(pending.path!);
