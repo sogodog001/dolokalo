@@ -1,16 +1,6 @@
 "use client";
 
-impor
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div>
-        <p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">DERNIÈRE ÉTAPE / MISE EN LIGNE</p>
-        <p className="mt-2 text-sm font-bold text-slate-900">{status === "published" ? "Publié et visible par les voyageurs" : status === "paused" ? "En pause" : "Brouillon — non visible publiquement"}</p>
-        <p className="mt-1 text-xs text-slate-500">Vérifiez les informations, les chambres, les photos et les disponibilités avant de rendre votre établissement visible aux voyageurs.</p>
-      </div>
-      <button type="button" onClick={() => void togglePublication()} disabled={busy || status === "archived"} className="rounded-xl bg-[#174bdf] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? "Mise à jour…" : status === "published" ? "Mettre en pause" : "Publier l’établissement"}
-      </button>
-    </section>t { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -228,5 +218,16 @@ export default function PropertyEditor({ property, destination, initialRooms, in
       <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">ÉTAPE 4 / VISUELS</p><h2 className="mt-2 text-xl font-bold text-slate-950">Galerie photos</h2><p className="mt-1 text-sm text-slate-500">Ajoutez des images authentiques. JPG, PNG ou WebP · 8 Mo maximum par image.</p></div><div className="flex items-center gap-3"><label className={`relative inline-flex cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 ${uploading ? "pointer-events-none opacity-60" : ""}`}><span>{uploading ? "Envoi en cours…" : "+ Ajouter des photos"}</span><input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple disabled={uploading} onChange={uploadPhotos} aria-label="Choisir les photos de l’établissement" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" /></label></div></div>{uploading && <div className="mt-4 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800" role="status">Envoi des photos : {uploadProgress.done} / {uploadProgress.total}<div className="mt-2 h-2 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: (uploadProgress.total ? uploadProgress.done / uploadProgress.total * 100 : 0) + "%" }} /></div></div>}
       {photos.length ? <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{photos.map((photo) => <div key={photo.id} className="overflow-hidden rounded-xl border border-slate-200"><div className="aspect-[4/3] bg-slate-100">{photoUrls[photo.id] ? <img src={photoUrls[photo.id]} alt={photo.alt_text ?? property.title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-400">Chargement…</div>}</div><div className="space-y-2 p-3">{photo.is_cover && <span className="inline-block rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">Photo principale</span>}<button type="button" onClick={() => void setCover(photo)} disabled={photo.is_cover} className="block text-left text-xs font-semibold text-blue-700 disabled:text-slate-400">{photo.is_cover ? "Déjà sélectionnée" : "Définir comme principale"}</button><button type="button" onClick={() => void deletePhoto(photo)} className="text-xs font-semibold text-red-600">Retirer la photo</button></div></div>)}</div> : <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center"><p className="font-semibold text-slate-700">Votre galerie est vide</p><p className="mt-1 text-xs text-slate-500">Ajoutez quelques photos pour présenter votre établissement.</p></div>}
     </section>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div>
+        <p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">DERNIÈRE ÉTAPE / MISE EN LIGNE</p>
+        <p className="mt-2 text-sm font-bold text-slate-900">{status === "published" ? "Publié et visible par les voyageurs" : status === "paused" ? "En pause" : "Brouillon — non visible publiquement"}</p>
+        <p className="mt-1 text-xs text-slate-500">Vérifiez les informations, les chambres, les photos et les disponibilités avant de rendre votre établissement visible aux voyageurs.</p>
+      </div>
+      <button type="button" onClick={() => void togglePublication()} disabled={busy || status === "archived"} className="rounded-xl bg-[#174bdf] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
+        {busy ? "Mise à jour…" : status === "published" ? "Mettre en pause" : "Publier l’établissement"}
+      </button>
+    </section>
+
   </div></div>;
 }
