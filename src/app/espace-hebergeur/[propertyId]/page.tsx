@@ -11,7 +11,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ prope
   const { propertyId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/connexion?next=/espace-hebergeur/${propertyId}`);
+  if (!user) redirect(`/connexion-hebergeur?next=/espace-hebergeur/${propertyId}`);
 
   const { data: property } = await supabase.from("accommodation_properties")
     .select("id,organization_id,destination_id,title,property_type,description,address_line,postal_code,check_in_time,check_out_time,status")
