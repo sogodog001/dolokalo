@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import Brand from "@/components/brand";
-import SignOut from "@/components/sign-out";
-import NotificationBell from "@/components/notification-bell";
+import TravelerNavigation from "@/components/traveler-navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -62,16 +60,7 @@ export default async function MyBookingsPage() {
   const rooms = roomResult.data ?? [];
 
   return <main className="min-h-screen bg-[#f6f8fc] text-slate-900">
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
-        <Link href="/"><Brand /></Link>
-        <div className="flex items-center gap-5">
-          <NotificationBell initialCount={unreadNotifications ?? 0} />
-          <Link href="/espace" className="text-sm font-semibold text-blue-700 hover:text-blue-900">Mon espace</Link>
-          <SignOut />
-        </div>
-      </div>
-    </header>
+    <TravelerNavigation active="reservations" unreadCount={unreadNotifications ?? 0} />
     <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
       <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">DOLOKALO / ESPACE VOYAGEUR</p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
