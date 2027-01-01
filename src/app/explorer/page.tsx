@@ -14,14 +14,19 @@ export default async function ExplorerPage({ searchParams }: Props) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("destinations")
-    .select("id,name,slug,country_code,region,summary,cover_image_url,parent:destinations!destinations_parent_id_fkey(name)")
+    .select("id,name,slug,country_code,region,summary,cover_image_url,parent_id")
     .eq("kind", "city")
     .eq("is_published", true)
     .order("display_order");
 
+  const parentIds = [...new Set((data ?? []).map((item: any) => item.parent_id).filter(Boolean))];
+  const { data: parents } = parentIds.length
+    ? await supabase.from("destinations").select("id,name").in("id", parentIds)
+    : { data: [] as Array<{id:string;name:string}> };
+  const parentNames = new Map((parents ?? []).map((item) => [item.id, item.name]));
   const destinations = (data ?? []).map((item: any) => ({
     ...item,
-    country: item.parent?.name ?? item.country_code ?? "",
+    country: parentNames.get(item.parent_id) ?? item.country_code ?? "",
     image: item.cover_image_url ?? "",
   }));
   const filtered = destinations.filter((item: any) =>
