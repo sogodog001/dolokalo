@@ -3,25 +3,26 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Brand from "@/components/brand";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
 
 const copy = {
-  login: { title: "Heureux de vous revoir", description: "Connectez-vous pour retrouver vos expériences et vos réservations.", action: "Se connecter" },
-  signup: { title: "Créez votre compte", description: "Rejoignez DOLOKALO et préparez vos prochaines découvertes.", action: "Créer mon compte" },
-  forgot: { title: "Réinitialiser le mot de passe", description: "Recevez un lien sécurisé pour choisir un nouveau mot de passe.", action: "Envoyer le lien" },
-  reset: { title: "Choisissez un nouveau mot de passe", description: "Utilisez un mot de passe robuste que vous n’utilisez pas ailleurs.", action: "Enregistrer le mot de passe" },
+  login: { eyebrow: "BON RETOUR", title: "Heureux de vous revoir.", description: "Retrouvez vos destinations, vos séjours et toutes vos réservations au même endroit.", action: "Se connecter" },
+  signup: { eyebrow: "BIENVENUE DANS VOTRE MONDE", title: "Le voyage commence ici.", description: "Créez votre compte et préparez vos prochaines découvertes avec DOLOKALO.", action: "Créer mon compte" },
+  forgot: { eyebrow: "ACCÈS AU COMPTE", title: "Réinitialisez votre accès.", description: "Saisissez votre adresse e-mail. Nous vous enverrons un lien sécurisé si elle correspond à un compte.", action: "Envoyer le lien" },
+  reset: { eyebrow: "SÉCURITÉ DU COMPTE", title: "Choisissez un nouveau mot de passe.", description: "Créez un mot de passe robuste pour protéger votre espace DOLOKALO.", action: "Enregistrer le mot de passe" },
 };
+
+const fieldClass = "mt-2 h-[54px] w-full rounded-2xl border border-slate-200 bg-white px-4 text-[15px] font-medium text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10";
 
 export default function AuthForm({ mode }: { mode: Mode }) {
   const supabase = createClient();
   const router = useRouter();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -39,10 +40,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-            data: { display_name: name.trim() },
-          },
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback`, data: { display_name: name.trim() } },
         });
         if (authError) throw authError;
         if (data.session) {
@@ -54,7 +52,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
       } else if (mode === "login") {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
-        router.push("/espace");
+        router.push(destination);
         router.refresh();
       } else if (mode === "forgot") {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email, {
@@ -77,32 +75,70 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(ellipse_at_85%_12%,rgba(15,75,255,.09),transparent_30%),linear-gradient(180deg,#fff_0%,#f8faff_100%)] px-5 py-8">
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <Link href="/" aria-label="DOLOKALO, accueil"><Brand /></Link>
-        <Link className="text-sm font-semibold text-slate-600 hover:text-blue-700" href="/">Retour à l’accueil</Link>
-      </div>
-      <section className="mx-auto mt-12 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(16,35,75,.09)] md:grid-cols-[.9fr_1.1fr]">
-        <div className="hidden flex-col justify-between bg-[#102b69] p-10 text-white md:flex">
-          <div><span className="text-[10px] font-bold tracking-[.22em] text-blue-200">DOLOKALO / YOUR WORLD</span><h1 className="mt-8 text-4xl font-bold leading-tight tracking-[-.04em]">Le monde s’ouvre.<br />À vous de vivre.</h1><p className="mt-5 max-w-xs text-sm leading-7 text-blue-100/80">Découvrez des destinations, préparez vos séjours et gardez vos expériences au même endroit.</p></div>
-          <span className="text-xs tracking-widest text-blue-200/70">EXPLORE · STAY · EXPERIENCE</span>
+    <section className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-slate-200/80 bg-white shadow-[0_30px_100px_rgba(15,35,85,.12)] lg:min-h-[650px] lg:grid-cols-[.92fr_1.08fr]">
+      <aside className="relative hidden overflow-hidden bg-[#071b50] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+        <div className="pointer-events-none absolute -right-28 -top-24 h-80 w-80 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -right-12 -top-8 h-48 w-48 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -bottom-36 -left-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
+        <div className="relative">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.07] px-3 py-2 text-[10px] font-bold tracking-[.2em] text-blue-100">
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> DOLOKALO · YOUR WORLD
+          </div>
+          <h1 className="mt-12 max-w-md text-[clamp(2.5rem,4vw,4rem)] font-semibold leading-[1.04] tracking-[-.065em]">
+            Le monde s’ouvre.<br /><span className="text-blue-300">À vous de vivre.</span>
+          </h1>
+          <p className="mt-7 max-w-sm text-[15px] leading-7 text-blue-100/75">
+            Explorez de nouvelles destinations, trouvez votre prochain séjour et donnez une nouvelle dimension à vos voyages.
+          </p>
         </div>
-        <div className="p-7 sm:p-10 md:p-12">
-          <span className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">VOTRE ESPACE DOLOKALO</span>
-          <h2 className="mt-4 text-3xl font-bold tracking-[-.04em] text-slate-900">{current.title}</h2>
-          <p className="mt-3 text-sm leading-6 text-slate-500">{current.description}</p>
-          <form className="mt-8 space-y-5" onSubmit={submit}>
-            {mode === "signup" && <label className="block text-xs font-bold text-slate-700">Nom complet<input required autoComplete="name" value={name} onChange={(event)=>setName(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-4 text-sm font-normal outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="Votre nom" /></label>}
-            {mode !== "reset" && <label className="block text-xs font-bold text-slate-700">Adresse e-mail<input required type="email" autoComplete="email" value={email} onChange={(event)=>setEmail(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-4 text-sm font-normal outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="nom@exemple.com" /></label>}
-            {(mode === "login" || mode === "signup" || mode === "reset") && <label className="block text-xs font-bold text-slate-700">{mode === "reset" ? "Nouveau mot de passe" : "Mot de passe"}<input required type="password" minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event)=>setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-4 text-sm font-normal outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="8 caractères minimum" /></label>}
-            {mode === "login" && <div className="text-right"><Link href="/mot-de-passe-oublie" className="text-xs font-semibold text-blue-700 hover:underline">Mot de passe oublié ?</Link></div>}
-            {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</p>}
-            {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">{message}</p>}
-            <button disabled={busy} type="submit" className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#174bdf] px-5 text-sm font-bold text-white shadow-lg shadow-blue-700/15 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Veuillez patienter…" : current.action}<span aria-hidden="true">↗</span></button>
+        <div className="relative flex items-center justify-between border-t border-white/15 pt-6 text-[10px] font-bold tracking-[.2em] text-blue-200/70">
+          <span>EXPLORE · STAY · EXPERIENCE</span><span>01 / 03</span>
+        </div>
+      </aside>
+
+      <div className="flex items-center justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14 xl:px-20">
+        <div className="w-full max-w-md">
+          <div className="mb-8 flex items-center gap-2 text-[10px] font-extrabold tracking-[.2em] text-blue-700 lg:hidden">
+            <span className="h-2 w-2 rounded-full bg-blue-600" /> VOTRE ESPACE DOLOKALO
+          </div>
+          <div className="mb-8 hidden h-1 w-12 rounded-full bg-blue-600 lg:block" />
+          <p className="text-[10px] font-extrabold tracking-[.22em] text-blue-700">{current.eyebrow}</p>
+          <h2 className="mt-4 text-[clamp(2rem,4vw,2.8rem)] font-semibold leading-[1.08] tracking-[-.055em] text-[#0b1738]">{current.title}</h2>
+          <p className="mt-4 text-[14px] leading-7 text-slate-500">{current.description}</p>
+
+          <form className="mt-9 space-y-5" onSubmit={submit}>
+            {mode === "signup" && (
+              <label className="block text-[13px] font-bold text-slate-700">Nom complet
+                <input required autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} placeholder="Votre nom complet" />
+              </label>
+            )}
+            {mode !== "reset" && (
+              <label className="block text-[13px] font-bold text-slate-700">Adresse e-mail
+                <input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} placeholder="nom@exemple.com" />
+              </label>
+            )}
+            {(mode === "login" || mode === "signup" || mode === "reset") && (
+              <label className="block text-[13px] font-bold text-slate-700">{mode === "reset" ? "Nouveau mot de passe" : "Mot de passe"}
+                <div className="relative">
+                  <input required type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClass + " pr-20"} placeholder="8 caractères minimum" />
+                  <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute inset-y-0 right-4 my-auto h-8 text-xs font-bold text-blue-700 hover:text-blue-900">{showPassword ? "Masquer" : "Afficher"}</button>
+                </div>
+              </label>
+            )}
+            {mode === "login" && <div className="text-right"><Link href="/mot-de-passe-oublie" className="text-[13px] font-semibold text-blue-700 hover:text-blue-900">Mot de passe oublié ?</Link></div>}
+            {error && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[13px] leading-6 text-red-700">{error}</p>}
+            {message && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-[13px] leading-6 text-emerald-800">{message}</p>}
+            <button disabled={busy} type="submit" className="group flex h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-[#174bdf] px-5 text-[14px] font-bold text-white shadow-[0_12px_28px_rgba(23,75,223,.22)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#103fc6] hover:shadow-[0_16px_32px_rgba(23,75,223,.28)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0">
+              {busy ? "Veuillez patienter…" : current.action}<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">↗</span>
+            </button>
           </form>
-          <div className="mt-7 text-center text-xs text-slate-500">{mode === "login" ? <>Pas encore de compte ? <Link className="font-bold text-blue-700" href="/inscription">Créer un compte</Link></> : mode === "signup" ? <>Déjà inscrit ? <Link className="font-bold text-blue-700" href="/connexion">Se connecter</Link></> : <Link className="font-bold text-blue-700" href="/connexion">Retour à la connexion</Link>}</div>
+
+          <div className="mt-8 border-t border-slate-100 pt-6 text-center text-[13px] text-slate-500">
+            {mode === "login" ? <>Pas encore de compte ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/inscription">Créer un compte</Link></> : mode === "signup" ? <>Déjà inscrit ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Se connecter</Link></> : <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Retour à la connexion</Link>}
+          </div>
+          <p className="mt-6 text-center text-[10px] font-semibold tracking-[.12em] text-slate-400">VOS VOYAGES COMMENCENT AVEC DOLOKALO</p>
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
   );
 }
