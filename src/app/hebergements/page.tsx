@@ -200,7 +200,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
                   ? [...property.rooms].sort((a, b) => Number(a.base_price) - Number(b.base_price))[0]
                   : null;
                 return (
-                  <article key={property.id} style={{ overflow: "hidden", border: "1px solid #e3e9f3", borderRadius: 15, background: "#fff" }}>
+                  <Link href={`/hebergements/${property.slug}?arrivee=${params.arrivee ?? ""}&depart=${params.depart ?? ""}&voyageurs=${params.voyageurs ?? "2"}`} key={property.id} style={{ display: "block", overflow: "hidden", border: "1px solid #e3e9f3", borderRadius: 15, background: "#fff", color: "inherit", textDecoration: "none" }}>\n                  <article>
                     {cover ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={cover.image_url} alt={cover.alt_text || property.title} style={{ width: "100%", height: 190, objectFit: "cover" }} />
@@ -212,7 +212,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
                       <h3 style={{ color: "#101d3b", fontSize: 17, margin: "7px 0" }}>{property.title}</h3>
                       {property.address_line && <p style={{ color: "#667085", fontSize: 12, margin: "0 0 8px" }}>{property.address_line}</p>}
                       {property.description && <p style={{ color: "#667085", fontSize: 12, lineHeight: 1.65 }}>{property.description.slice(0, 130)}{property.description.length > 130 ? "…" : ""}</p>}
-                      {lowestRoom && <p style={{ color: "#101d3b", fontSize: 13, fontWeight: 700 }}>À partir de {Number(lowestRoom.base_price).toLocaleString("fr-FR")} {lowestRoom.currency} / nuit</p>}
+                      {lowestRoom && <p style={{ color: "#101d3b", fontSize: 13, fontWeight: 700 }}>À partir de {Number(lowestRoom.base_price).toLocaleString("fr-FR")} {lowestRoom.currency} / nuit</p>}\n                      <span style={{ display: "inline-block", marginTop: 14, color: "#174bdf", fontSize: 12, fontWeight: 800 }}>Voir les détails et réserver ↗</span>
                     </div>
                   </article>
                 );
