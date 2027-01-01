@@ -23,7 +23,7 @@ export default async function NotificationsPage() {
 
   return <main className="min-h-screen bg-[#f6f8fc] text-slate-900">
     <TravelerNavigation active="notifications" unreadCount={unreadNotifications ?? 0} />
-    <div className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+    <div className="motion-enter mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
       <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">DOLOKALO / ESPACE VOYAGEUR</p>
       <h1 className="mt-3 text-3xl font-bold tracking-[-.04em] text-[#102044] sm:text-4xl">Notifications</h1>
       <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-500">Suivez les changements de statut de vos demandes de réservation.</p>
