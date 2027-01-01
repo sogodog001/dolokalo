@@ -138,7 +138,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
 
       const { error: updateError } = await supabase
         .from("accommodation_properties")
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .update({ description: description.trim() || null, address_line: address.trim() || null, postal_code: postalCode.trim() || null, check_in_time: checkIn, check_out_time: checkOut, status: nextStatus, updated_at: new Date().toISOString() })
         .eq("id", property.id);
       if (updateError) throw updateError;
       setStatus(nextStatus);
