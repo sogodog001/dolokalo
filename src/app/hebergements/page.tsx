@@ -9,6 +9,8 @@ type Props = {
     arrivee?: string;
     depart?: string;
     voyageurs?: string;
+    type?: string;
+    budget?: string;
   }>;
 };
 
@@ -39,6 +41,9 @@ const propertyLabels: Record<string, string> = {
 export default async function HebergementsPage({ searchParams }: Props) {
   const params = await searchParams;
   const destination = params.destination?.trim() ?? "";
+  const propertyType = params.type?.trim() ?? "";
+  const guests = Math.max(1, Math.min(30, Number(params.voyageurs) || 2));
+  const budget = Math.max(0, Number(params.budget) || 0);
   const supabase = await createClient();
 
   let destinationIds: string[] | null = null;
@@ -68,6 +73,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
       .order("created_at", { ascending: false });
 
     if (destinationIds) query = query.in("destination_id", destinationIds);
+    if (propertyType) query = query.eq("property_type", propertyType);
 
     const { data, error } = await query;
     catalogueError = Boolean(error);
@@ -96,6 +102,13 @@ export default async function HebergementsPage({ searchParams }: Props) {
         rooms: (rooms ?? []).filter((room: { property_id: string }) => room.property_id === property.id),
       }));
 
+      properties = properties.filter((property) => {
+        const matchingRooms = (property.rooms ?? []).filter((room) =>
+          Number(room.max_guests) >= guests && (!budget || Number(room.base_price) <= budget)
+        );
+        return matchingRooms.length > 0;
+      });
+
       properties = await Promise.all(properties.map(async (property) => ({
         ...property,
         photos: await Promise.all((property.photos ?? []).map(async (photo) => {
@@ -111,7 +124,7 @@ export default async function HebergementsPage({ searchParams }: Props) {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/"><Brand /></Link>
+        <Brand />
         <nav className={styles.navigation}>
           <Link href="/">Accueil</Link>
           <Link href="/explorer">Explorer</Link>
@@ -145,13 +158,29 @@ export default async function HebergementsPage({ searchParams }: Props) {
             </label>
             <label>
               <span>VOYAGEURS</span>
-              <select name="voyageurs" defaultValue={params.voyageurs ?? "2"}>
+              <select name="voyageurs" defaultValue={String(guests)}>
                 <option value="1">1 voyageur</option>
                 <option value="2">2 voyageurs</option>
                 <option value="3">3 voyageurs</option>
                 <option value="4">4 voyageurs</option>
                 <option value="5">5 voyageurs ou plus</option>
               </select>
+            </label>
+            <label>
+              <span>TYPE D’HÉBERGEMENT</span>
+              <select name="type" defaultValue={propertyType}>
+                <option value="">Tous les types</option>
+                <option value="hotel">Hôtel</option>
+                <option value="apartment">Appartement</option>
+                <option value="villa">Villa</option>
+                <option value="guesthouse">Maison d’hôtes</option>
+                <option value="lodge">Lodge</option>
+                <option value="resort">Resort</option>
+              </select>
+            </label>
+            <label>
+              <span>BUDGET MAX. / NUIT</span>
+              <input name="budget" type="number" min="0" step="1" inputMode="numeric" defaultValue={params.budget ?? ""} placeholder="Sans limite" />
             </label>
             <button className={styles.searchButton} type="submit">Rechercher ↗</button>
           </form>
