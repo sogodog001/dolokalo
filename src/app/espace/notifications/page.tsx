@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Brand from "@/components/brand";
 import SignOut from "@/components/sign-out";
+import NotificationBell from "@/components/notification-bell";
 import { createClient } from "@/lib/supabase/server";
 import NotificationsList from "./notifications-list";
 
@@ -13,7 +14,7 @@ export default async function NotificationsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion?next=/espace/notifications");
 
-  const { data, error } = await supabase
+  const { count: unreadNotifications } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);\n\n  const { data, error } = await supabase
     .from("notifications")
     .select("id,type,title,body,read_at,created_at,booking_id")
     .eq("user_id", user.id)
