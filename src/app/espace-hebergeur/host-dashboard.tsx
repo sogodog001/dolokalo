@@ -97,8 +97,7 @@ export default function HostDashboard({ destinations, initialOrganizations }: { 
 
       setOrganizations((current) => [{ ...organization, properties: [property] }, ...current]);
       setBusinessName(""); setPropertyTitle(""); setOpen(false);
-      setSuccess("Votre établissement a été enregistré en brouillon. Vous pourrez compléter ses informations avant publication.");
-      router.refresh();
+      router.push(`/espace-hebergeur/${property.id}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Une erreur est survenue. Réessayez.");
     } finally {
