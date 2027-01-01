@@ -37,7 +37,9 @@ export default async function MyBookingsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion?next=/espace/reservations");
 
-  const { count: unreadNotifications } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);\n\n  const { data: bookings, error } = await supabase
+  const { count: unreadNotifications } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
+
+  const { data: bookings, error } = await supabase
     .from("bookings")
     .select("id,property_id,room_type_id,check_in,check_out,guests,currency,total_amount,status,created_at")
     .eq("guest_user_id", user.id)
@@ -64,6 +66,7 @@ export default async function MyBookingsPage() {
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
         <Link href="/"><Brand /></Link>
         <div className="flex items-center gap-5">
+          <NotificationBell initialCount={unreadNotifications ?? 0} />
           <Link href="/espace" className="text-sm font-semibold text-blue-700 hover:text-blue-900">Mon espace</Link>
           <SignOut />
         </div>
