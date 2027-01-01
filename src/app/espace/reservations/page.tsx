@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Brand from "@/components/brand";
 import SignOut from "@/components/sign-out";
+import NotificationBell from "@/components/notification-bell";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function MyBookingsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion?next=/espace/reservations");
 
-  const { data: bookings, error } = await supabase
+  const { count: unreadNotifications } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);\n\n  const { data: bookings, error } = await supabase
     .from("bookings")
     .select("id,property_id,room_type_id,check_in,check_out,guests,currency,total_amount,status,created_at")
     .eq("guest_user_id", user.id)
