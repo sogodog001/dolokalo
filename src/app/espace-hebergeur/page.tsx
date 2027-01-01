@@ -6,6 +6,7 @@ import HostDashboard from "./host-dashboard";
 
 export const metadata = { title: "Espace hébergeur | DOLOKALO" };
 export const dynamic = "force-dynamic";
+// The reservations route is deployed alongside the host dashboard.
 
 export default async function HostPage() {
   const supabase = await createClient();
