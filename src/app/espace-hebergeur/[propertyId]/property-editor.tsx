@@ -51,10 +51,8 @@ export default function PropertyEditor({ property, destination, initialRooms, in
   async function uploadPhotos(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []);
-    if (!files.length) return;
-    if (photos.length + files.length > 20) {
-      setError("La galerie est limitée à 20 photos.");
-      input.value = "";
+    if (!files.length) {
+      window.localStorage.removeItem("dolokalo:pending-property-editor");
       return;
     }
 
@@ -63,87 +61,42 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     setError("");
     setMessage("");
 
-    let nextOrder = photos.length;
-    let shouldCover = photos.length === 0;
-    const uploadedPhotos: Photo[] = [];
-    const uploadedUrls: Record<string, string> = {};
-    const failures: string[] = [];
-
     try {
-      for (const [index, file] of files.entries()) {
-        try {
-          const extensionFromName = file.name.split(".").pop()?.toLowerCase() ?? "";
-          const mime = file.type.toLowerCase();
-          const format = mime === "image/jpeg" || mime === "image/jpg" || extensionFromName === "jpg" || extensionFromName === "jpeg"
-            ? { contentType: "image/jpeg", extension: "jpg" }
-            : mime === "image/png" || extensionFromName === "png"
-              ? { contentType: "image/png", extension: "png" }
-              : mime === "image/webp" || extensionFromName === "webp"
-                ? { contentType: "image/webp", extension: "webp" }
-                : null;
-
-          if (!format) throw new Error("Format non accepté (utilisez JPG, PNG ou WebP).");
-          if (!file.size) throw new Error("Le fichier est vide ou inaccessible.");
-          if (file.size > 8 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de 8 Mo.");
-
-          const path = property.id + "/" + crypto.randomUUID() + "." + format.extension;
-          const { error: uploadError } = await supabase.storage
-            .from("property-photos")
-            .upload(path, file, { contentType: format.contentType, upsert: false });
-          if (uploadError) throw uploadError;
-
-          const { data, error: rowError } = await supabase
-            .from("property_photos")
-            .insert({
-              property_id: property.id,
-              image_url: path,
-              alt_text: file.name.slice(0, 200),
-              display_order: nextOrder,
-              is_cover: shouldCover,
-            })
-            .select("id,image_url,alt_text,display_order,is_cover")
-            .single();
-
-          if (rowError || !data) {
-            await supabase.storage.from("property-photos").remove([path]);
-            throw rowError ?? new Error("La photo n’a pas pu être ajoutée à la galerie.");
-          }
-
-          uploadedPhotos.push(data);
-          const { data: signed, error: signedError } = await supabase.storage
-            .from("property-photos")
-            .createSignedUrl(path, 3600);
-          if (!signedError && signed?.signedUrl) uploadedUrls[data.id] = signed.signedUrl;
-
-          nextOrder += 1;
-          shouldCover = false;
-        } catch (cause) {
-          failures.push(file.name + " : " + (cause instanceof Error ? cause.message : "échec de l’envoi"));
-        } finally {
-          setUploadProgress({ done: index + 1, total: files.length });
-        }
-      }
-
-      if (uploadedPhotos.length) {
-        setPhotos((current) => [...current, ...uploadedPhotos]);
-        setPhotoUrls((current) => ({ ...current, ...uploadedUrls }));
-      }
-
-      if (failures.length) {
-        setError(
-          (uploadedPhotos.length
-            ? uploadedPhotos.length + " photo(s) ajoutée(s), mais certaines n’ont pas été envoyées. "
-            : "Aucune photo n’a été enregistrée. ") +
-          failures.join(" ")
-        );
-      } else {
-        setMessage(uploadedPhotos.length + " photo(s) ajoutée(s) et enregistrée(s) dans votre galerie.");
-      }
-      // L’état local est déjà mis à jour : ne pas rafraîchir la route après l’envoi des photos.
+      const body = new FormData();
+      for (const file of files) body.append("photos", file);
+      const response = await fetch(`/api/host/properties/${property.id}/photos`, {
+        method: "POST",
+        body,
+        credentials: "same-origin",
+      });
+      const result = await response.json() as {
+        photos?: Array<{ id: string; image_url: string; alt_text: string | null; display_order: number; is_cover: boolean; signed_url: string }>;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error ?? "L’envoi des photos a échoué.");
+      const uploaded = result.photos ?? [];
+      setPhotos((current) => [...current, ...uploaded.map(({ signed_url: _signedUrl, ...photo }) => photo)]);
+      setPhotoUrls((current) => ({
+        ...current,
+        ...Object.fromEntries(uploaded.map((photo) => [photo.id, photo.signed_url])),
+      }));
+      setUploadProgress({ done: files.length, total: files.length });
+      setMessage(`${uploaded.length} photo(s) ajoutée(s) et enregistrée(s) dans votre galerie.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible d’envoyer les photos. Réessayez.");
     } finally {
+      window.localStorage.removeItem("dolokalo:pending-property-editor");
       input.value = "";
       setUploading(false);
     }
+  }
+
+  function openPhotoPicker() {
+    window.localStorage.setItem("dolokalo:pending-property-editor", JSON.stringify({
+      path: window.location.pathname,
+      expiresAt: Date.now() + 3 * 60 * 1000,
+    }));
+    photoInputRef.current?.click();
   }
 
   async function setCover(photo: Photo) {
@@ -282,7 +235,7 @@ export default function PropertyEditor({ property, destination, initialRooms, in
     </section>
     {(message || error) && <div className="lg:col-span-2">{error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}</div>}
     <section className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">ÉTAPE 4 / VISUELS</p><h2 className="mt-2 text-xl font-bold text-slate-950">Galerie photos</h2><p className="mt-1 text-sm text-slate-500">Ajoutez des images authentiques. JPG, PNG ou WebP · 8 Mo maximum par image.</p></div><div className="flex items-center gap-3"><input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple disabled={uploading} onChange={uploadPhotos} className="hidden" /><button type="button" onClick={() => photoInputRef.current?.click()} disabled={uploading} className="rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">{uploading ? "Envoi en cours…" : "+ Ajouter des photos"}</button></div></div>{uploading && <div className="mt-4 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800" role="status">Envoi des photos : {uploadProgress.done} / {uploadProgress.total}<div className="mt-2 h-2 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: (uploadProgress.total ? uploadProgress.done / uploadProgress.total * 100 : 0) + "%" }} /></div></div>}
+      <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">ÉTAPE 4 / VISUELS</p><h2 className="mt-2 text-xl font-bold text-slate-950">Galerie photos</h2><p className="mt-1 text-sm text-slate-500">Ajoutez des images authentiques. JPG, PNG ou WebP · 8 Mo maximum par image.</p></div><div className="flex items-center gap-3"><input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple disabled={uploading} onChange={uploadPhotos} onCancel={() => window.localStorage.removeItem("dolokalo:pending-property-editor")} className="hidden" /><button type="button" onClick={openPhotoPicker} disabled={uploading} className="rounded-xl bg-[#174bdf] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">{uploading ? "Envoi en cours…" : "+ Ajouter des photos"}</button></div></div>{uploading && <div className="mt-4 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800" role="status">Envoi des photos : {uploadProgress.done} / {uploadProgress.total}<div className="mt-2 h-2 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: (uploadProgress.total ? uploadProgress.done / uploadProgress.total * 100 : 0) + "%" }} /></div></div>}
       {photos.length ? <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{photos.map((photo) => <div key={photo.id} className="overflow-hidden rounded-xl border border-slate-200"><div className="aspect-[4/3] bg-slate-100">{photoUrls[photo.id] ? <img src={photoUrls[photo.id]} alt={photo.alt_text ?? property.title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-400">Chargement…</div>}</div><div className="space-y-2 p-3">{photo.is_cover && <span className="inline-block rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">Photo principale</span>}<button type="button" onClick={() => void setCover(photo)} disabled={photo.is_cover} className="block text-left text-xs font-semibold text-blue-700 disabled:text-slate-400">{photo.is_cover ? "Déjà sélectionnée" : "Définir comme principale"}</button><button type="button" onClick={() => void deletePhoto(photo)} className="text-xs font-semibold text-red-600">Retirer la photo</button></div></div>)}</div> : <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center"><p className="font-semibold text-slate-700">Votre galerie est vide</p><p className="mt-1 text-xs text-slate-500">Ajoutez quelques photos pour présenter votre établissement.</p></div>}
     </section>
   </div></div>;
