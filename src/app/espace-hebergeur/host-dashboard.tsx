@@ -32,27 +32,6 @@ export default function HostDashboard({ destinations, initialOrganizations }: { 
   const [propertyType, setPropertyType] = useState("hotel");
   const [destinationId, setDestinationId] = useState(destinations[0]?.id ?? "");
 
-  useEffect(() => {
-    const key = "dolokalo:pending-property-editor";
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) return;
-      const pending = JSON.parse(raw) as { path?: string; expiresAt?: number };
-      const validPath = typeof pending.path === "string" &&
-        pending.path.startsWith("/espace-hebergeur/") &&
-        pending.path.split("/").length === 3 &&
-        !pending.path.includes("..");
-      if (validPath && typeof pending.expiresAt === "number" && pending.expiresAt > Date.now()) {
-        window.localStorage.removeItem(key);
-        router.replace(pending.path!);
-      } else {
-        window.localStorage.removeItem(key);
-      }
-    } catch {
-      window.localStorage.removeItem(key);
-    }
-  }, [router]);
-
   async function createProperty(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setSuccess("");
