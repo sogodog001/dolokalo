@@ -89,18 +89,24 @@ export default function HostDashboard({ destinations, initialOrganizations }: { 
 
   return (
     <div className="space-y-8">
-      <section className="grid gap-4 sm:grid-cols-3">
-        {[
-          ["Établissements", String(organizations.reduce((n, org) => n + org.properties.length, 0)), "Vos fiches hébergement"],
-          ["En ligne", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "published").length, 0)), "Visibles par les voyageurs"],
-          ["À compléter", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "draft").length, 0)), "Brouillons en préparation"],
-        ].map(([label, value, hint]) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-semibold text-slate-500">{label}</p>
-            <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{value}</p>
-            <p className="mt-1 text-xs text-slate-400">{hint}</p>
-          </div>
-        ))}
+      <section aria-labelledby="host-overview-title" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">VUE D’ENSEMBLE</p><h2 id="host-overview-title" className="mt-1 text-lg font-bold text-slate-950">Activité de vos établissements</h2></div>
+          <p className="text-xs text-slate-500">Suivez vos brouillons et vos publications.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            ["À compléter", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "draft").length, 0)), "Brouillons en préparation"],
+            ["En ligne", String(organizations.reduce((n, org) => n + org.properties.filter((p) => p.status === "published").length, 0)), "Visibles par les voyageurs"],
+            ["Établissements", String(organizations.reduce((n, org) => n + org.properties.length, 0)), "Total de vos fiches"],
+          ].map(([label, value, hint]) => (
+            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="text-xs font-semibold text-slate-500">{label}</p>
+              <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{value}</p>
+              <p className="mt-1 text-xs text-slate-400">{hint}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {success && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
