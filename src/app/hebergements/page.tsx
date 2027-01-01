@@ -35,7 +35,10 @@ const propertyLabels: Record<string, string> = {
   villa: "Villa",
   guesthouse: "Maison d’hôtes",
   lodge: "Lodge",
+  house: "Maison",
+  hostel: "Auberge de jeunesse",
   resort: "Resort",
+  other: "Autre hébergement",
 };
 
 export default async function HebergementsPage({ searchParams }: Props) {
@@ -44,6 +47,12 @@ export default async function HebergementsPage({ searchParams }: Props) {
   const propertyType = params.type?.trim() ?? "";
   const guests = Math.max(1, Math.min(30, Number(params.voyageurs) || 2));
   const budget = Math.max(0, Number(params.budget) || 0);
+  const arrival = params.arrivee ?? "";
+  const departure = params.depart ?? "";
+  const validDateRange = /^\\d{4}-\\d{2}-\\d{2}$/.test(arrival)
+    && /^\\d{4}-\\d{2}-\\d{2}$/.test(departure)
+    && departure > arrival
+    && arrival >= new Date().toISOString().slice(0, 10);
   const supabase = await createClient();
 
   let destinationIds: string[] | null = null;
@@ -109,6 +118,36 @@ export default async function HebergementsPage({ searchParams }: Props) {
         ),
       })).filter((property) => (property.rooms ?? []).length > 0);
 
+      if (validDateRange && properties.length > 0) {
+        const roomIds = properties.flatMap((property) => (property.rooms ?? []).map((room: any) => room.id).filter(Boolean));
+        const { data: availability } = await supabase
+          .from("room_availability")
+          .select("room_type_id,stay_date,available_units,is_closed")
+          .in("room_type_id", roomIds)
+          .gte("stay_date", arrival)
+          .lt("stay_date", departure);
+
+        const requiredDays = Math.round((Date.parse(departure + "T00:00:00Z") - Date.parse(arrival + "T00:00:00Z")) / 86400000);
+        const byRoom = new Map<string, Map<string, { available_units: number; is_closed: boolean }>>();
+        for (const day of availability ?? []) {
+          if (!byRoom.has(day.room_type_id)) byRoom.set(day.room_type_id, new Map());
+          byRoom.get(day.room_type_id)!.set(day.stay_date, { available_units: Number(day.available_units), is_closed: Boolean(day.is_closed) });
+        }
+        properties = properties.map((property) => ({
+          ...property,
+          rooms: (property.rooms ?? []).filter((room: any) => {
+            const roomDays = byRoom.get(room.id);
+            if (!roomDays) return false;
+            for (let offset = 0; offset < requiredDays; offset++) {
+              const date = new Date(Date.parse(arrival + "T00:00:00Z") + offset * 86400000).toISOString().slice(0, 10);
+              const day = roomDays.get(date);
+              if (!day || day.is_closed || day.available_units < 1) return false;
+            }
+            return true;
+          }),
+        })).filter((property) => (property.rooms ?? []).length > 0);
+      }
+
       properties = await Promise.all(properties.map(async (property) => ({
         ...property,
         photos: await Promise.all((property.photos ?? []).map(async (photo) => {
@@ -173,9 +212,11 @@ export default async function HebergementsPage({ searchParams }: Props) {
                 <option value="hotel">Hôtel</option>
                 <option value="apartment">Appartement</option>
                 <option value="villa">Villa</option>
+                <option value="house">Maison</option>
                 <option value="guesthouse">Maison d’hôtes</option>
-                <option value="lodge">Lodge</option>
+                <option value="hostel">Auberge de jeunesse</option>
                 <option value="resort">Resort</option>
+                <option value="other">Autre hébergement</option>
               </select>
             </label>
             <label>
@@ -187,7 +228,9 @@ export default async function HebergementsPage({ searchParams }: Props) {
 
           {hasSearchDates && (
             <p style={{ color: "#667085", fontSize: 12, margin: "14px 2px 0" }}>
-              Dates sélectionnées : {params.arrivee || "arrivée à préciser"} — {params.depart || "départ à préciser"}. La disponibilité sera confirmée à partir du calendrier réel de chaque hébergement.
+              {validDateRange
+                ? "Les résultats tiennent compte des jours ouverts et des unités disponibles dans le calendrier des hébergements. La disponibilité finale est revérifiée au moment de la demande."
+                : "Veuillez choisir une arrivée à partir d’aujourd’hui et un départ postérieur à la date d’arrivée pour vérifier les disponibilités."}
             </p>
           )}
         </div>
@@ -217,7 +260,9 @@ export default async function HebergementsPage({ searchParams }: Props) {
               <p style={{ maxWidth: 520, margin: "0 auto", color: "#667085", fontSize: 13, lineHeight: 1.8 }}>
                 {destinationNotFound
                   ? "Essayez le nom d’une autre ville ou explorez nos destinations pour trouver votre prochaine escapade."
-                  : "Aucun hébergement n’est actuellement publié dans notre catalogue. Nous afficherons ici uniquement des établissements réels, avec leurs informations et leurs tarifs vérifiés."}
+                  : validDateRange
+                    ? "Aucun hébergement publié ne dispose d’une disponibilité configurée pour toute cette période, avec les critères sélectionnés."
+                    : "Aucun hébergement publié ne correspond à ces critères pour le moment. Modifiez votre recherche ou explorez une autre destination."}
               </p>
               <Link href="/explorer" style={{ display: "inline-block", marginTop: 19, color: "#174bdf", fontSize: 13, fontWeight: 750 }}>Explorer les destinations ↗</Link>
             </div>
