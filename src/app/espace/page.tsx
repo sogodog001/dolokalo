@@ -12,6 +12,7 @@ export default async function Espace() {
   if (!user) redirect("/connexion");
 
   const displayName = user.user_metadata?.display_name || user.email?.split("@")[0] || "Membre";
+  const { count: unreadNotifications } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
 
   return <main className="shell">
     <nav className="nav"><Brand /><SignOut /></nav>
@@ -25,6 +26,7 @@ export default async function Espace() {
         <p className="muted">Adresse e-mail : {user.email}</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 22 }}>
           <Link href="/espace/reservations" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 18px", borderRadius: 12, background: "#174bdf", color: "#fff", fontWeight: 700, fontSize: 13 }}>Mes réservations ↗</Link>
+          <Link href="/espace/notifications" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 18px", borderRadius: 12, border: "1px solid #dbe3f0", color: "#174bdf", fontWeight: 700, fontSize: 13 }}>Notifications {unreadNotifications ? `(${unreadNotifications})` : ""} ↗</Link>
           <Link href="/hebergements" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 18px", borderRadius: 12, border: "1px solid #dbe3f0", color: "#174bdf", fontWeight: 700, fontSize: 13 }}>Explorer les hébergements</Link>
         </div>
       </div>
