@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
+type Audience = "traveler" | "host";
 
 const copy = {
   login: { eyebrow: "BON RETOUR", title: "Heureux de vous revoir.", description: "Retrouvez vos destinations, vos séjours et toutes vos réservations au même endroit.", action: "Se connecter" },
@@ -16,7 +17,7 @@ const copy = {
 
 const fieldClass = "mt-2 h-[54px] w-full rounded-2xl border border-slate-200 bg-white px-4 text-[15px] font-medium text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10";
 
-export default function AuthForm({ mode }: { mode: Mode }) {
+export default function AuthForm({ mode, audience = "traveler" }: { mode: Mode; audience?: Audience }) {
   const supabase = createClient();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -26,12 +27,14 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const current = copy[mode];
+  const current = audience === "host" && mode === "login"
+    ? { eyebrow: "ESPACE PROFESSIONNEL", title: "Bienvenue dans votre espace partenaire.", description: "Connectez-vous pour retrouver vos établissements, reprendre vos brouillons et gérer vos publications et réservations.", action: "Accéder à mon tableau de bord" }
+    : copy[mode];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextPath = new URLSearchParams(window.location.search).get("next");
-    const destination = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/espace";
+    const destination = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : audience === "host" ? "/espace-hebergeur" : "/espace";
     setBusy(true);
     setError("");
     setMessage("");
@@ -82,13 +85,13 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         <div className="pointer-events-none absolute -bottom-36 -left-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="relative">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.07] px-3 py-2 text-[10px] font-bold tracking-[.2em] text-blue-100">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> DOLOKALO · YOUR WORLD
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> {audience === "host" ? "DOLOKALO · PARTNER SPACE" : "DOLOKALO · YOUR WORLD"}
           </div>
           <h1 className="mt-12 max-w-md text-[clamp(2.5rem,4vw,4rem)] font-semibold leading-[1.04] tracking-[-.065em]">
             Le monde s’ouvre.<br /><span className="text-blue-300">À vous de vivre.</span>
           </h1>
           <p className="mt-7 max-w-sm text-[15px] leading-7 text-blue-100/75">
-            Explorez de nouvelles destinations, trouvez votre prochain séjour et donnez une nouvelle dimension à vos voyages.
+            {audience === "host" ? "Pilotez vos établissements, préparez vos fiches et développez votre activité avec DOLOKALO." : "Explorez de nouvelles destinations, trouvez votre prochain séjour et donnez une nouvelle dimension à vos voyages."}
           </p>
         </div>
         <div className="relative flex items-center justify-between border-t border-white/15 pt-6 text-[10px] font-bold tracking-[.2em] text-blue-200/70">
@@ -99,7 +102,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
       <div className="flex items-center justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14 xl:px-20">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-2 text-[10px] font-extrabold tracking-[.2em] text-blue-700 lg:hidden">
-            <span className="h-2 w-2 rounded-full bg-blue-600" /> VOTRE ESPACE DOLOKALO
+            <span className="h-2 w-2 rounded-full bg-blue-600" /> {audience === "host" ? "ESPACE PROFESSIONNEL" : "VOTRE ESPACE DOLOKALO"}
           </div>
           <div className="mb-8 hidden h-1 w-12 rounded-full bg-blue-600 lg:block" />
           <p className="text-[10px] font-extrabold tracking-[.22em] text-blue-700">{current.eyebrow}</p>
@@ -125,7 +128,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                 </div>
               </label>
             )}
-            {mode === "login" && <div className="text-right"><Link href="/mot-de-passe-oublie" className="text-[13px] font-semibold text-blue-700 hover:text-blue-900">Mot de passe oublié ?</Link></div>}
+            {mode === "login" && <div className="text-right"><Link href={audience === "host" ? "/mot-de-passe-oublie?next=/espace-hebergeur" : "/mot-de-passe-oublie"} className="text-[13px] font-semibold text-blue-700 hover:text-blue-900">Mot de passe oublié ?</Link></div>}
             {error && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[13px] leading-6 text-red-700">{error}</p>}
             {message && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-[13px] leading-6 text-emerald-800">{message}</p>}
             <button disabled={busy} type="submit" className="group flex h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-[#174bdf] px-5 text-[14px] font-bold text-white shadow-[0_12px_28px_rgba(23,75,223,.22)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#103fc6] hover:shadow-[0_16px_32px_rgba(23,75,223,.28)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0">
@@ -134,9 +137,9 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           </form>
 
           <div className="mt-8 border-t border-slate-100 pt-6 text-center text-[13px] text-slate-500">
-            {mode === "login" ? <>Pas encore de compte ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/inscription">Créer un compte</Link></> : mode === "signup" ? <>Déjà inscrit ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Se connecter</Link></> : <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Retour à la connexion</Link>}
+            {audience === "host" ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Accès voyageur</Link> : mode === "login" ? <>Pas encore de compte ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/inscription">Créer un compte</Link></> : mode === "signup" ? <>Déjà inscrit ? <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Se connecter</Link></> : <Link className="font-bold text-blue-700 hover:text-blue-900" href="/connexion">Retour à la connexion</Link>}
           </div>
-          <p className="mt-6 text-center text-[10px] font-semibold tracking-[.12em] text-slate-400">VOS VOYAGES COMMENCENT AVEC DOLOKALO</p>
+          <p className="mt-6 text-center text-[10px] font-semibold tracking-[.12em] text-slate-400">{audience === "host" ? "VOTRE ACTIVITÉ, VOTRE ESPACE PROFESSIONNEL" : "VOS VOYAGES COMMENCENT AVEC DOLOKALO"}</p>
         </div>
       </div>
     </section>
