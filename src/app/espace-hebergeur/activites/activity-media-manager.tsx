@@ -68,7 +68,7 @@ export default function ActivityMediaManager({ activityId }: { activityId: strin
     return supabase.storage.from("experience-media").getPublicUrl(path).data.publicUrl;
   }
 
-  return <section className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+  return <section className="mt-5 w-full basis-full rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">GALERIE MULTIMÉDIA</p><h4 className="mt-1 font-bold text-slate-900">Photos et vidéos</h4><p className="mt-1 text-xs leading-5 text-slate-500">Ajoutez des images ou de courtes vidéos pour présenter l’expérience. 50 Mo maximum par fichier.</p></div>
       <label className={`inline-flex cursor-pointer items-center rounded-xl px-4 py-2.5 text-xs font-bold text-white ${busy ? "bg-slate-400" : "bg-[#174bdf] hover:bg-blue-800"}`}>
