@@ -68,8 +68,19 @@ export default function ActivitiesManager({ organizations, initialActivities }: 
     } finally { setBusy(false); }
   }
   async function changeStatus(activity: Activity) {
-    setBusy(true); setError(""); setNotice("");
+    setError(""); setNotice("");
     const next = activity.status === "published" ? "paused" : "published";
+    if (next === "published") {
+      if (!activity.city.trim() || !activity.country_code?.trim()) {
+        setError("Avant la publication, renseignez la ville et le pays de l’activité.");
+        return;
+      }
+      if (!activity.address_line?.trim() && (activity.latitude == null || activity.longitude == null)) {
+        setError("Ajoutez une adresse ou un point de rendez-vous, ou les coordonnées GPS complètes.");
+        return;
+      }
+    }
+    setBusy(true);
     const { error: updateError } = await supabase.from("experience_activities").update({ status: next, updated_at: new Date().toISOString() }).eq("id", activity.id);
     setBusy(false);
     if (updateError) { setError(updateError.message); return; }
