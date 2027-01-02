@@ -1,0 +1,14 @@
+{
+  "name": "dolokalo-platform",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev:admin": "npm run dev --workspace=@dolokalo/admin",
+    "dev:partners": "npm run dev --workspace=@dolokalo/partners",
+    "dev:voyage": "npm run dev --workspace=@dolokalo/voyage",
+    "build:admin": "npm run build --workspace=@dolokalo/admin",
+    "build:partners": "npm run build --workspace=@dolokalo/partners",
+    "build:voyage": "npm run build --workspace=@dolokalo/voyage"
+  }
+}
